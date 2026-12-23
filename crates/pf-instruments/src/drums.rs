@@ -46,7 +46,7 @@ struct DrumVoice {
 /// One synthesized (and optionally sampled) voice per lane.
 pub struct DrumMachine {
     lanes: Vec<LaneRt>,
-    tail: Tail,
+    pub(crate) tail: Tail,
     rate: f32,
 }
 

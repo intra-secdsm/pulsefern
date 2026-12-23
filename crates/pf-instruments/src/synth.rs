@@ -61,7 +61,7 @@ pub struct Synth {
     serial: u32,
     global_lfo: Lfo,
     lfo_now: f32,
-    tail: Tail,
+    pub(crate) tail: Tail,
     rate: f32,
 }
 

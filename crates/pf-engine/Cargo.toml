@@ -16,3 +16,6 @@ pf-sequencer.workspace = true
 pf-dsp.workspace = true
 pf-instruments.workspace = true
 rtrb.workspace = true
+
+[dev-dependencies]
+pf-rtcheck.workspace = true

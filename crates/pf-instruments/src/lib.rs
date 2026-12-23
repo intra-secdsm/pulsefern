@@ -137,6 +137,16 @@ impl Voice {
             Voice::Sampler(v) => v.kill(),
         }
     }
+    /// Stop at once, without even the short anti-click fade. The caller is
+    /// expected to smooth the final output itself.
+    pub fn silence(&mut self) {
+        self.kill();
+        match self {
+            Voice::Drums(v) => v.tail = Tail::default(),
+            Voice::Synth(v) => v.tail = Tail::default(),
+            Voice::Sampler(v) => v.tail = Tail::default(),
+        }
+    }
     pub fn active(&self) -> usize {
         match self {
             Voice::Drums(v) => v.active(),

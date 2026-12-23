@@ -264,9 +264,16 @@ impl Sequencer {
         }
     }
 
-    /// Forget notes of a track whose voices no longer exist.
-    pub fn forget_track(&mut self, track: u16) {
-        self.active.retain(|a| a.track != track);
+    /// Follow a change of track order. `map[old]` is the new index, or `None`
+    /// when the track's voices no longer exist.
+    pub fn remap_tracks(&mut self, map: &[Option<u16>]) {
+        self.active.retain_mut(|a| match map.get(a.track as usize).copied().flatten() {
+            Some(n) => {
+                a.track = n;
+                true
+            }
+            None => false,
+        });
     }
 
     /// Next unhandled structural boundary at or after `pos`, and whether

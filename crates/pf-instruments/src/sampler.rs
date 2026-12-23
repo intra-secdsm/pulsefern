@@ -48,7 +48,7 @@ pub struct Sampler {
     voices: Vec<SampleVoice>,
     last_pitch: f32,
     serial: u32,
-    tail: Tail,
+    pub(crate) tail: Tail,
     rate: f32,
 }
 

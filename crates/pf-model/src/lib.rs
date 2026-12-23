@@ -1,6 +1,7 @@
 //! Canonical, versioned musical model shared by every editor, the sequencer and the renderer.
 //!
 //! This crate has no UI, audio-device or filesystem dependencies.
+pub mod genre;
 pub mod instrument;
 pub mod params;
 pub mod pattern;
@@ -8,6 +9,7 @@ pub mod project;
 pub mod scale;
 pub mod time;
 
+pub use genre::*;
 pub use instrument::*;
 pub use params::*;
 pub use pattern::*;
