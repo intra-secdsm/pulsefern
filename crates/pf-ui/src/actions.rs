@@ -48,6 +48,8 @@ actions! {
     EditorTracker, "Show tracker", "F3";
     EditorSong, "Show song", "F4";
     ToggleBrowser, "Show or hide the browser", "Cmd+B";
+    Record, "Record played notes on / off", "Cmd+R";
+    Export, "Export WAV", "Cmd+E";
     LockMode, "Lock mode on / off", "Cmd+L";
     Help, "Shortcuts and help", "Cmd+Slash";
 }

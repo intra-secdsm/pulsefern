@@ -8,7 +8,10 @@ use pf_model::*;
 impl App {
     pub fn add_track(&mut self, kind: InstrumentKind) {
         let name = kind.name();
-        match self.doc.edit("Add track", |p| p.add_track(name, Instrument::new(kind))) {
+        match self.doc.edit("Add track", |p| {
+            let sound = crate::browser::first_sound(p, kind);
+            p.add_track(name, sound)
+        }) {
             Some(id) => self.select_track(id),
             None => self.fail(format!("A project can have at most {MAX_TRACKS} tracks.")),
         }

@@ -1,6 +1,6 @@
 //! Owns the output stream and the link to the engine, and keeps both alive.
 use pf_audio_io::*;
-use pf_engine::{ChannelId, Command, Engine, Mode, Remote, Syncer, Telemetry};
+use pf_engine::{ChannelId, Command, Engine, Mode, PREVIEW, Remote, Syncer, Telemetry, TrackRt};
 use pf_model::*;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Receiver, channel};
@@ -21,6 +21,8 @@ pub struct Audio {
     // Transport state that must survive a device change.
     pub looped: Option<(u64, u64)>,
     pub metronome: bool,
+    /// Commands to send later: ends of tapped notes and preview phrases.
+    later: Vec<(Instant, Command)>,
 }
 
 impl Audio {
@@ -36,6 +38,7 @@ impl Audio {
             monitor,
             looped: None,
             metronome: false,
+            later: vec![],
         }
     }
 
@@ -62,7 +65,13 @@ impl Audio {
             self.error = Some(format!("{e} Using the default output instead."));
             out = Output::open(&AudioConfig { device: None, ..self.config.clone() }, &mut build);
         }
-        let out = out.or_else(|_| Output::open(&AudioConfig::default(), &mut build)).unwrap_or_else(|e| {
+        if let Err(e) = &out
+            && self.config != AudioConfig::default()
+        {
+            self.error = Some(format!("{e} Using the default output with its own settings instead."));
+            out = Output::open(&AudioConfig::default(), &mut build);
+        }
+        let out = out.unwrap_or_else(|e| {
             self.error = Some(format!("{e} Playing silently; retrying in the background."));
             self.retry = Some(Instant::now() + RETRY);
             Output::silent(build(48_000))
@@ -103,6 +112,11 @@ impl Audio {
         if let Some(s) = &mut self.syncer {
             s.sync(p);
         }
+        let now = Instant::now();
+        while let Some(i) = self.later.iter().position(|l| l.0 <= now) {
+            let c = self.later.remove(i).1;
+            self.send(c);
+        }
     }
 
     pub fn rescan(&mut self) {
@@ -129,7 +143,31 @@ impl Audio {
     pub fn note_off(&mut self, track: usize, pitch: u8) {
         self.send(Command::NoteOff { track: track as u16, pitch });
     }
-    pub fn bypass_preview(&mut self) {
+    /// Sound a note briefly.
+    pub fn tap(&mut self, track: usize, pitch: u8, vel: u8) {
+        self.note(track, pitch, vel);
+        let off = Command::NoteOff { track: track as u16, pitch };
+        self.later.push((Instant::now() + Duration::from_millis(220), off));
+    }
+    /// Play a short phrase on an instrument outside the song. `phrase` holds
+    /// start and length in milliseconds, then pitch.
+    pub fn preview(&mut self, t: &Track, assets: &[Asset], phrase: &[(u64, u64, u8)]) {
+        let Some(rate) = self.output.as_ref().map(|o| o.rate) else { return };
+        let find = |id: AssetId| assets.iter().find(|a| a.id == id).and_then(|a| a.data.clone());
+        self.stop_preview();
+        self.send(Command::Preview(Some(Box::new(TrackRt::new(t, &find, rate as f32)))));
+        let now = Instant::now();
+        for &(at, len, pitch) in phrase {
+            let at = now + Duration::from_millis(at);
+            self.later.push((at, Command::NoteOn { track: PREVIEW, pitch, vel: 100 }));
+            self.later.push((at + Duration::from_millis(len), Command::NoteOff { track: PREVIEW, pitch }));
+        }
+        self.later.sort_by_key(|l| l.0);
+    }
+    pub fn stop_preview(&mut self) {
+        self.later.retain(|l| {
+            !matches!(l.1, Command::NoteOn { track: PREVIEW, .. } | Command::NoteOff { track: PREVIEW, .. })
+        });
         self.send(Command::Preview(None));
     }
     pub fn set_monitor(&mut self, g: f32) {

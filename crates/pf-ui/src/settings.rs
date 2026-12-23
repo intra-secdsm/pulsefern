@@ -6,6 +6,7 @@ use crate::widgets::*;
 use egui::Key;
 use egui::*;
 use pf_audio_io::BUFFER_CHOICES;
+use pf_model::Genre;
 
 const HELP: &[(&str, &str)] = &[
     (
@@ -77,6 +78,30 @@ impl App {
                 });
                 keep = !m.inner && !m.should_close();
             }
+            Dialog::Welcome => {
+                let m = Modal::new(Id::unique("welcome")).show(ctx, |ui| {
+                    ui.set_width(620.0);
+                    self.welcome(ui)
+                });
+                keep = !m.inner && !m.should_close();
+                if !keep {
+                    let _ = self.prefs.save();
+                }
+            }
+            Dialog::Export => {
+                let m = Modal::new(Id::unique("export")).show(ctx, |ui| {
+                    ui.set_width(440.0);
+                    self.export_dialog(ui)
+                });
+                keep = !m.inner && !m.should_close();
+            }
+            Dialog::Details => {
+                let m = Modal::new(Id::unique("details")).show(ctx, |ui| {
+                    ui.set_width(440.0);
+                    self.details(ui)
+                });
+                keep = !m.inner && !m.should_close();
+            }
             Dialog::Unsaved(next) => {
                 let m = Modal::new(Id::unique("unsaved")).show(ctx, |ui| {
                     ui.set_width(380.0);
@@ -135,6 +160,86 @@ impl App {
         if keep && self.dialog.is_none() {
             self.dialog = Some(d);
         }
+    }
+
+    /// Start screen: one click to hear something.
+    fn welcome(&mut self, ui: &mut Ui) -> bool {
+        ui.label(RichText::new(crate::NAME).size(26.0).strong().color(ACCENT));
+        ui.label("Start with a genre, or listen to the demo that is already loaded.");
+        ui.add_space(8.0);
+        let mut go = false;
+        ui.horizontal(|ui| {
+            if ui.button(RichText::new("Play the demo").strong().size(16.0)).clicked() {
+                self.play(0);
+                go = true;
+            }
+            if ui.button("Empty beat").clicked() {
+                self.proceed(Next::New);
+                go = true;
+            }
+            if ui.button("Open a project...").clicked() {
+                self.proceed(Next::Open(None));
+                go = true;
+            }
+        });
+        ui.add_space(8.0);
+        Grid::new("genres").num_columns(4).spacing([6.0, 6.0]).show(ui, |ui| {
+            for (i, g) in Genre::ALL.iter().enumerate() {
+                let b = Button::new(g.name()).min_size(vec2(148.0, 34.0));
+                if ui.add(b).on_hover_text(format!("{:.0} BPM", g.bpm())).clicked() {
+                    self.proceed(Next::Starter(Some(*g)));
+                    go = true;
+                }
+                if i % 4 == 3 {
+                    ui.end_row();
+                }
+            }
+        });
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            ui.checkbox(&mut self.prefs.show_welcome, "Show this at start");
+            go |= ui.button("Close").clicked();
+        });
+        go
+    }
+
+    fn details(&mut self, ui: &mut Ui) -> bool {
+        ui.heading("Project details");
+        Grid::new("details").num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
+            let mut genre = self.project().genre.clone();
+            ui.label("Genre");
+            if ui.add(TextEdit::singleline(&mut genre).char_limit(60)).changed() {
+                self.doc.drag(80, "Genre", |p| p.genre = genre);
+            }
+            ui.end_row();
+            let mut notes = self.project().notes.clone();
+            ui.label("Notes");
+            if ui.add(TextEdit::multiline(&mut notes).char_limit(10_000).desired_rows(5)).changed() {
+                self.doc.drag(81, "Project notes", |p| p.notes = notes);
+            }
+            ui.end_row();
+            let mut seed = self.project().seed;
+            ui.label("Chance seed");
+            if ui
+                .add(DragValue::new(&mut seed).speed(0.1))
+                .on_hover_text("Decides which notes with a chance below 100 % play")
+                .changed()
+            {
+                self.doc.drag(82, "Chance seed", |p| p.seed = seed);
+            }
+            ui.end_row();
+            let mut vary = self.project().vary_chance;
+            ui.label("Chance");
+            if ui
+                .checkbox(&mut vary, "Different on every repeat")
+                .on_hover_text("Off: every repeat plays the same notes")
+                .changed()
+            {
+                self.doc.edit("Chance mode", |p| p.vary_chance = vary);
+            }
+            ui.end_row();
+        });
+        ui.button("Close").clicked()
     }
 
     fn settings(&mut self, ui: &mut Ui) {

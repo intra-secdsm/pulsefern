@@ -5,6 +5,9 @@ use egui::{Key, Modifiers, PointerButton, Pos2, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use pf_model::*;
 
+#[global_allocator]
+static ALLOC: pf_rtcheck::CheckedAlloc = pf_rtcheck::CheckedAlloc;
+
 pub type H = Harness<'static, App>;
 
 pub fn open(p: Project) -> H {
@@ -162,4 +165,438 @@ fn layout_settles() {
     let x = cell(&h, "Kick", 0).x;
     h.run_steps(40);
     assert_eq!(cell(&h, "Kick", 0).x, x, "the track panel must not creep");
+}
+
+fn key(h: &mut H, k: Key) {
+    h.key_press(k);
+    h.run_steps(2);
+}
+fn show(h: &mut H, e: Editor) {
+    h.state_mut().view.editor = e;
+    h.run_steps(3);
+}
+fn poly() -> Project {
+    let mut p = Project::empty();
+    p.add_track("Keys", Instrument::new(InstrumentKind::Poly));
+    p
+}
+fn pattern(h: &H) -> Pattern {
+    h.state().pattern().expect("pattern").clone()
+}
+
+#[test]
+fn piano_roll_adds_moves_resizes_and_deletes() {
+    let mut h = open(poly());
+    show(&mut h, Editor::Roll);
+    let area = h.get_by_label("Piano roll notes").rect();
+    let row = h.state().view.roll_h;
+    let step = (area.width() - 12.0) / 16.0;
+    // Row of C4 (MIDI 60) and the third step.
+    let y = area.top() + (127.0 - 60.0 + 0.5) * row;
+    let at = |s: f32| pos2(area.left() + s * step, y);
+    drag(&mut h, &[at(2.3), at(3.5), at(5.5)], Modifiers::NONE);
+    let n = pattern(&h).notes;
+    assert_eq!(n.len(), 1);
+    assert_eq!((n[0].start, n[0].len, n[0].pitch), (2 * STEP, 4 * STEP, 60), "drawn with the pointer");
+    // Drag the body two steps right and three semitones up.
+    let to = at(5.3) - vec2(0.0, 3.0 * row);
+    drag(&mut h, &[at(3.3), at(4.3), to], Modifiers::NONE);
+    let n = pattern(&h).notes;
+    assert_eq!((n[0].start, n[0].len, n[0].pitch), (4 * STEP, 4 * STEP, 63));
+    // Pull the right edge in.
+    let edge = pos2(area.left() + 8.0 * step - 3.0, y - 3.0 * row);
+    drag(&mut h, &[edge, edge - vec2(step, 0.0), edge - vec2(2.0 * step, 0.0)], Modifiers::NONE);
+    assert_eq!(pattern(&h).notes[0].len, 2 * STEP);
+    key(&mut h, Key::ArrowUp);
+    assert_eq!(pattern(&h).notes[0].pitch, 64);
+    key(&mut h, Key::Delete);
+    assert!(pattern(&h).notes.is_empty());
+    for _ in 0..5 {
+        h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+        h.run_steps(2);
+    }
+    assert!(pattern(&h).notes.is_empty(), "back to the start");
+}
+
+#[test]
+fn tracker_enters_notes_commands_and_note_offs() {
+    let mut h = open(poly());
+    show(&mut h, Editor::Tracker);
+    let area = h.get_by_label("Tracker rows").rect();
+    drag(&mut h, &[area.min + vec2(12.0, 8.0)], Modifiers::NONE);
+    assert_eq!(h.state().view.trk.row, 0);
+    key(&mut h, Key::Z);
+    key(&mut h, Key::X);
+    let n = pattern(&h).notes;
+    assert_eq!(n.iter().map(|n| (n.start, n.len, n.pitch)).collect::<Vec<_>>(), [(0, STEP, 60), (STEP, 15 * STEP, 62)]);
+    // A note-off three rows further down.
+    key(&mut h, Key::ArrowDown);
+    key(&mut h, Key::ArrowDown);
+    key(&mut h, Key::Num1);
+    assert_eq!(pattern(&h).notes[1].len, 3 * STEP);
+    // Back to the second note: velocity 40, then command R04.
+    for _ in 0..4 {
+        key(&mut h, Key::ArrowUp);
+    }
+    assert_eq!(h.state().view.trk.row, 1);
+    key(&mut h, Key::ArrowRight);
+    key(&mut h, Key::ArrowRight);
+    for t in ["4", "0"] {
+        h.event(egui::Event::Text(t.into()));
+        h.run_steps(2);
+    }
+    assert_eq!(pattern(&h).notes[1].vel, 0x40);
+    key(&mut h, Key::ArrowUp);
+    key(&mut h, Key::ArrowRight);
+    for t in ["r", "0", "4"] {
+        h.event(egui::Event::Text(t.into()));
+        h.run_steps(2);
+    }
+    let n = pattern(&h).notes;
+    assert_eq!((n[1].ratchet, n[1].vel, n[1].pitch), (4, 0x40, 62));
+    assert_eq!(n[0], Note { id: n[0].id, ..Note::new(0, STEP, 60) }, "the other note is untouched");
+}
+
+/// T06: a dense pattern survives being shown and edited in every view.
+#[test]
+fn views_share_one_pattern_without_loss() {
+    let mut p = poly();
+    p.tracks[0].effects.push(Effect::new(SlotId(900), EffectKind::Delay));
+    let (t, pid) = (p.tracks[0].id, p.tracks[0].patterns[0].id);
+    for i in 0..12u32 {
+        let mut n = Note::new(i * 310 + 7, 200 + i * 90, 48 + (i * 5 % 24) as u8);
+        n.vel = 20 + i as u8 * 8;
+        n.prob = 100 - i as u8 * 5;
+        n.micro = i as i16 * 9 - 50;
+        n.ratchet = 1 + (i % 8) as u8;
+        n.slide = i as i8 - 6;
+        n.accent = i % 2 == 0;
+        n.glide = i % 3 == 0;
+        n.set_lock(Target::Inst(synth::CUTOFF as u16), Some(300.5 + i as f32));
+        n.set_lock(Target::Fx { slot: 0, param: 1 }, Some(0.123));
+        p.add_note(t, pid, n);
+    }
+    let before = p.clone();
+    let mut h = open(p);
+    for e in [Editor::Steps, Editor::Roll, Editor::Tracker, Editor::Song, Editor::Steps] {
+        show(&mut h, e);
+        assert_eq!(h.state().project(), &before, "{e:?} only displays");
+    }
+    // Change one field in the tracker; everything else must stay identical.
+    show(&mut h, Editor::Tracker);
+    let area = h.get_by_label("Tracker rows").rect();
+    drag(&mut h, &[area.min + vec2(12.0, 8.0)], Modifiers::NONE);
+    key(&mut h, Key::ArrowRight);
+    key(&mut h, Key::ArrowRight);
+    for t in ["7", "f"] {
+        h.event(egui::Event::Text(t.into()));
+        h.run_steps(2);
+    }
+    let mut want = before.clone();
+    want.tracks[0].patterns[0].notes[0].vel = 0x7f;
+    assert_eq!(h.state().project(), &want);
+    show(&mut h, Editor::Roll);
+    show(&mut h, Editor::Steps);
+    assert_eq!(h.state().project(), &want);
+}
+
+#[test]
+fn generated_ideas_do_not_touch_the_project_until_kept() {
+    let mut h = open(starting_project());
+    let before = h.state().doc.committed().clone();
+    h.state_mut().view.bottom = Bottom::Generate;
+    h.run_steps(3);
+    h.get_by_label("Generate this track").click();
+    h.run_steps(3);
+    assert!(h.state().doc.auditioning().is_some());
+    assert_ne!(h.state().project(), &before, "the idea is shown and played");
+    assert_eq!(h.state().doc.committed(), &before);
+    shot(&mut h, "generate");
+    h.get_by_label("Discard").click();
+    h.run_steps(3);
+    assert_eq!(h.state().project(), &before);
+    h.get_by_label("Generate this track").click();
+    h.run_steps(3);
+    h.get_by_label("Keep").click();
+    h.run_steps(3);
+    assert!(h.state().doc.auditioning().is_none());
+    assert_ne!(h.state().doc.committed(), &before);
+    h.state_mut().run(crate::actions::Action::Undo);
+    assert_eq!(h.state().project(), &before, "one undo step");
+}
+
+#[test]
+fn lock_mode_changes_only_the_selected_notes() {
+    let mut h = open(starting_project());
+    let id = pattern(&h).notes[0].id;
+    let base = h.state().project().tracks[0].instrument.clone();
+    h.state_mut().view.sel = vec![id];
+    h.state_mut().view.lock_mode = true;
+    h.run_steps(2);
+    let k = h.get_by_label_contains("Decay ").rect().center();
+    drag(&mut h, &[k, k - vec2(0.0, 20.0), k - vec2(0.0, 40.0)], Modifiers::NONE);
+    let p = pattern(&h);
+    assert_eq!(p.note(id).map(|n| n.locks.len()), Some(1));
+    assert!(p.notes.iter().filter(|n| n.id != id).all(|n| n.locks.is_empty()));
+    assert_eq!(h.state().project().tracks[0].instrument, base);
+}
+
+/// T11 without the listening: every starter opens, shows in every view, can be
+/// edited and arranged, survives saving and exports.
+#[test]
+fn every_starter_works_in_every_view() {
+    let dir = std::env::temp_dir().join(format!("pulsefern-ui-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("temp dir");
+    let mut h = open(pf_content::demo());
+    for g in Genre::ALL {
+        h.state_mut().finish(Next::Starter(Some(*g)));
+        for e in [Editor::Steps, Editor::Roll, Editor::Tracker, Editor::Song] {
+            show(&mut h, e);
+        }
+        let app = h.state_mut();
+        let (scene, before) = (app.view.scene, app.project().song.len());
+        app.add_section(scene, SectionKind::Outro);
+        assert_eq!(app.project().song.len(), before + 1, "{}", g.name());
+        app.edit_pattern("Clear", |p| p.clear(&[]));
+        app.project().validate().expect("valid");
+        let path = dir.join("round.pulsefern");
+        pf_project::save(app.project(), &path).expect("save");
+        let (a, b) =
+            (format!("{:#?}", pf_project::load(&path).expect("load").project), format!("{:#?}", app.project()));
+        // A factory sample gets its checksum when it is first saved.
+        let lost: Vec<_> = a
+            .lines()
+            .zip(b.lines())
+            .enumerate()
+            .filter(|(_, (x, y))| x != y && y.trim() != "hash: \"\",")
+            .take(4)
+            .collect();
+        assert!(
+            lost.is_empty() && a.lines().count() == b.lines().count(),
+            "{}: loaded and saved differ {lost:?}",
+            g.name()
+        );
+    }
+    std::fs::remove_dir_all(&dir).expect("clean up");
+}
+
+#[test]
+fn pictures_of_the_demo() {
+    let mut h = open(pf_content::demo());
+    let poly = h.state().project().tracks.iter().find(|t| t.instrument.kind == InstrumentKind::Poly).map(|t| t.id);
+    for (e, n) in
+        [(Editor::Steps, "steps"), (Editor::Roll, "roll"), (Editor::Tracker, "tracker"), (Editor::Song, "song")]
+    {
+        if let (Some(t), true) = (poly, e == Editor::Roll) {
+            h.state_mut().select_track(t);
+        }
+        show(&mut h, e);
+        shot(&mut h, &format!("demo-{n}"));
+    }
+    h.state_mut().view.editor = Editor::Roll;
+    h.state_mut().view.prop = crate::steps::Prop::Automation;
+    h.state_mut().browser.shelf = crate::browser::Shelf::Presets;
+    h.run_steps(3);
+    shot(&mut h, "demo-auto");
+    for (n, d) in [("welcome", Dialog::Welcome), ("export", Dialog::Export), ("details", Dialog::Details)] {
+        h.state_mut().dialog = Some(d);
+        h.run_steps(3);
+        shot(&mut h, n);
+    }
+}
+
+#[test]
+fn small_and_scaled_windows_stay_usable() {
+    for (n, w, hgt, zoom) in
+        [("small", 980.0, 620.0, 1.0), ("scaled", 1920.0, 1200.0, 1.5), ("large", 2560.0, 1440.0, 1.0)]
+    {
+        let mut h = open(pf_content::demo());
+        h.set_size(vec2(w, hgt) / zoom);
+        h.set_pixels_per_point(zoom);
+        h.state_mut().view.sized = false;
+        h.run_steps(4);
+        let right = h.get_by_label("Tracker").rect().right();
+        assert!(right < w / zoom, "{n}: editor tabs are on screen");
+        shot(&mut h, &format!("size-{n}"));
+        show(&mut h, Editor::Tracker);
+        shot(&mut h, &format!("size-{n}-tracker"));
+        show(&mut h, Editor::Roll);
+        let (tools, notes) = (h.get_by_label("Draw").rect(), h.get_by_label("Piano roll notes").rect());
+        assert!(tools.bottom() <= notes.top() + 4.0, "{n}: the grid starts below its tools");
+        shot(&mut h, &format!("size-{n}-roll"));
+    }
+}
+
+/// T14: plays through the real output while the interface edits at random.
+/// Run it with `--release -- --ignored --nocapture live_soak`. Environment:
+/// `SOAK_SECONDS` (default 20), `SOAK_BUFFER` (128), `SOAK_LEVEL` (0.02).
+#[test]
+#[ignore = "needs a sound card"]
+fn live_soak() {
+    use std::sync::atomic::Ordering::Relaxed;
+    use std::time::{Duration, Instant};
+    let var = |n: &str, d: f64| std::env::var(n).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+    let (secs, buffer, level) = (var("SOAK_SECONDS", 20.0), var("SOAK_BUFFER", 128.0), var("SOAK_LEVEL", 0.02));
+    let db = 20.0 * (level as f32).log10();
+    let prefs = Prefs { show_welcome: false, monitor_db: db, buffer: Some(buffer as u32), ..Default::default() };
+    let app = App::with_project(pf_content::demo(), prefs);
+    let mut h =
+        Harness::builder().with_size(vec2(1440.0, 900.0)).build_ui_state(|ui, app: &mut App| app.frame(ui), app);
+    crate::theme::install(&h.ctx);
+    let p = h.state().project().clone();
+    h.state_mut().audio.open(&p);
+    let mut rng = Rng::new(var("SOAK_SEED", 7.0) as u64);
+    h.state_mut().play(0);
+    let (start, mut slow, mut frames, mut edits) = (Instant::now(), 0u32, 0u32, 0u32);
+    while start.elapsed().as_secs_f64() < secs {
+        let t = Instant::now();
+        let app = h.state_mut();
+        if rng.unit() < 0.15 {
+            edits += 1;
+            let pick = |r: &mut Rng, n: usize| ((r.unit() * n as f32) as usize).min(n - 1);
+            let (nt, ns) = (app.project().tracks.len(), app.project().scenes.len());
+            let track = pick(&mut rng, nt);
+            app.select_track(app.project().tracks[track].id);
+            match pick(&mut rng, 9) {
+                0 => app.select_scene(app.project().scenes[pick(&mut rng, ns)].id),
+                1 => {
+                    let v = rng.unit();
+                    app.doc.drag(9, "Volume", |p| p.tracks[track].strip[strip::PAN] = v - 0.5);
+                }
+                2 => app.edit_pattern("x", |p| p.rotate(&[], 1)),
+                3 => {
+                    let bpm = 90.0 + rng.unit() as f64 * 80.0;
+                    app.doc.edit("Tempo", |p| p.tempo = Tempo::from_bpm(bpm));
+                }
+                4 => app.run(crate::actions::Action::Undo),
+                5 => app.set_song_mode(rng.unit() < 0.3),
+                6 => {
+                    let k = EffectKind::ALL[pick(&mut rng, EffectKind::ALL.len())];
+                    app.doc.edit("Effect", |p| {
+                        let e = Effect::new(SlotId(p.fresh()), k);
+                        let fx = &mut p.tracks[track].effects;
+                        if fx.len() < 3 { fx.push(e) } else { fx.clear() }
+                    });
+                }
+                7 => {
+                    let g = Genre::ALL[pick(&mut rng, Genre::ALL.len())];
+                    if rng.unit() < 0.1 {
+                        app.finish(Next::Starter(Some(g)));
+                        app.play(0);
+                    }
+                }
+                _ => app.view.editor = [Editor::Steps, Editor::Roll, Editor::Tracker, Editor::Song][pick(&mut rng, 4)],
+            }
+        }
+        if !app.audio.playing() && frames % 120 == 119 {
+            app.play(0);
+        }
+        h.step();
+        let p = h.state().project().clone();
+        h.state_mut().audio.update(&p);
+        slow += u32::from(t.elapsed() > Duration::from_millis(33));
+        frames += 1;
+        std::thread::sleep(Duration::from_millis(16).saturating_sub(t.elapsed()));
+    }
+    let a = &h.state().audio;
+    let (o, t) = (a.output().expect("output"), a.telemetry().expect("telemetry"));
+    let s = o.stats.report();
+    println!(
+        "{} via {}, {} Hz, {}..{} frames, {:.0} s, {} callbacks\nload p50 {:.1} % p95 {:.1} % p99 {:.1} %, max {:.0} us\nmissed deadlines {}, xruns {}, stream errors {}, realtime denied {}\nheap operations in callback {}, dropped commands or events {}\n{frames} interface frames, {slow} over 33 ms, {edits} random actions",
+        o.device,
+        o.host,
+        o.rate,
+        s.min_frames,
+        s.max_frames,
+        secs,
+        s.callbacks,
+        s.p50 * 100.0,
+        s.p95 * 100.0,
+        s.p99 * 100.0,
+        s.max_micros,
+        s.missed_deadlines,
+        s.xruns,
+        s.errors,
+        s.realtime_denied,
+        pf_rtcheck::violations(),
+        t.dropped.load(Relaxed)
+    );
+    assert!(a.error.is_none(), "{:?}", a.error);
+    assert_eq!(pf_rtcheck::violations(), 0);
+}
+
+/// T13: changes buffer, rate and device and loses the device while playing.
+#[test]
+#[ignore = "needs a sound card"]
+fn live_recovery() {
+    use std::sync::atomic::Ordering::Relaxed;
+    use std::time::{Duration, Instant};
+    let prefs = Prefs { show_welcome: false, monitor_db: -36.0, ..Default::default() };
+    let mut app = App::with_project(pf_content::demo(), prefs);
+    let before = app.project().clone();
+    app.audio.open(&before);
+    app.play(0);
+    let run = |app: &mut App, what: &str| {
+        let t = Instant::now();
+        while t.elapsed() < Duration::from_millis(700) {
+            app.audio.update(&before);
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let o = app.audio.output().expect("output");
+        let s = o.stats.report();
+        let level = app.audio.telemetry().map_or(0.0, |t| t.master.l.get());
+        println!(
+            "{what}: {} at {} Hz, {}..{} frames, tick {}, level {level:.3}, message {:?}",
+            o.device,
+            o.rate,
+            s.min_frames,
+            s.max_frames,
+            app.audio.tick(),
+            app.audio.error
+        );
+        assert!(!o.is_silent() && s.callbacks > 0 && app.audio.playing(), "{what}: still playing");
+        app.audio.tick()
+    };
+    let mut last = run(&mut app, "default");
+    for (what, buffer, rate, device) in [
+        ("512 frames", Some(512), None, None),
+        ("128 frames at 44100 Hz", Some(128), Some(44_100), None),
+        ("a device that does not exist", Some(256), None, Some("alsa:not-there".to_string())),
+    ] {
+        app.audio.config = pf_audio_io::AudioConfig { device, rate, buffer };
+        app.audio.open(&before);
+        let now = run(&mut app, what);
+        let got = app.audio.output().expect("output").rate;
+        assert!(rate.is_none_or(|r| r == got) || app.audio.error.is_some(), "{what}: a refused rate is reported");
+        assert!(now > last, "{what}: carries on from the same place ({last} to {now})");
+        last = now;
+    }
+    app.audio.output().expect("output").simulate_loss();
+    let now = run(&mut app, "after losing the device");
+    assert!(now > last);
+    app.audio.send(pf_engine::Command::Stop);
+    std::thread::sleep(Duration::from_millis(100));
+    app.audio.update(&before);
+    assert!(!app.audio.playing());
+    assert_eq!(app.project(), &before);
+    assert_eq!(app.audio.telemetry().map(|t| t.dropped.load(Relaxed)), Some(0));
+}
+
+#[test]
+fn new_tracks_of_every_kind_make_sound() {
+    let mut h = open(Project::empty());
+    for kind in InstrumentKind::ALL {
+        h.state_mut().add_track(kind);
+        let app = h.state_mut();
+        let pid = app.pattern().expect("a pattern in this scene").id;
+        let t = app.view.track;
+        let pitch = if kind == InstrumentKind::Drum { 0 } else { 60 };
+        app.doc.edit("Note", |p| p.add_note(t, pid, Note::new(0, STEP * 4, pitch)));
+        let mut alone = app.project().clone();
+        alone.tracks.retain(|x| x.id == t);
+        let o = pf_engine::RenderOptions { tail_seconds: 0.0, scene_bars: 1, ..Default::default() };
+        let r = pf_engine::render(&alone, &o, |_| true).expect("rendered");
+        let peak = r.frames.iter().flatten().fold(0.0f32, |a, x| a.max(x.abs()));
+        assert!(peak > 0.02, "{kind:?} peaks at {peak}");
+    }
 }

@@ -1,6 +1,7 @@
 //! Step grid for drum lanes and pitches, with a property lane underneath.
 use crate::app::*;
 use crate::theme::*;
+use crate::widgets::*;
 use egui::Key;
 use egui::*;
 use pf_model::*;
@@ -14,15 +15,17 @@ pub enum Prop {
     Ratchet,
     Shift,
     Length,
+    Automation,
 }
 
 impl Prop {
-    const ALL: [(Prop, &'static str); 5] = [
+    pub const ALL: [(Prop, &'static str); 6] = [
         (Prop::Velocity, "Velocity"),
         (Prop::Chance, "Chance"),
         (Prop::Ratchet, "Ratchet"),
         (Prop::Shift, "Shift"),
         (Prop::Length, "Length"),
+        (Prop::Automation, "Automation"),
     ];
     /// Bar height for a note, 0..1.
     fn get(self, n: &Note, grid: u32) -> f32 {
@@ -32,6 +35,7 @@ impl Prop {
             Prop::Ratchet => n.ratchet as f32 / MAX_RATCHET as f32,
             Prop::Shift => n.micro as f32 / (2.0 * MAX_MICRO as f32) + 0.5,
             Prop::Length => n.len as f32 / (4 * grid) as f32,
+            Prop::Automation => 0.0,
         }
     }
     fn set(self, n: &mut Note, v: f32, grid: u32) {
@@ -41,6 +45,7 @@ impl Prop {
             Prop::Ratchet => n.ratchet = (v * MAX_RATCHET as f32).ceil().clamp(1.0, MAX_RATCHET as f32) as u8,
             Prop::Shift => n.micro = ((v - 0.5) * 2.0 * MAX_MICRO as f32).round() as i16,
             Prop::Length => n.len = ((v * 8.0).round().max(1.0) * grid as f32 / 2.0) as u32,
+            Prop::Automation => {}
         }
     }
     fn text(self, n: &Note) -> String {
@@ -50,6 +55,7 @@ impl Prop {
             Prop::Ratchet => format!("Ratchet {}", n.ratchet),
             Prop::Shift => format!("Shift {:+} ticks", n.micro),
             Prop::Length => format!("Length {} ticks", n.len),
+            Prop::Automation => String::new(),
         }
     }
 }
@@ -79,7 +85,8 @@ impl App {
         let color = rgb(track.color);
         let rows = self.step_rows();
 
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            self.tool_choice(ui);
             if !drum {
                 ui.label(RichText::new("Range").color(DIM));
                 if ui.button("Lower").clicked() {
@@ -110,12 +117,7 @@ impl App {
                     self.doc.edit("Scale lock", |p| p.tracks[ti].scale_lock = lock);
                 }
             }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                for (p, n) in Prop::ALL.into_iter().rev() {
-                    ui.selectable_value(&mut self.view.prop, p, n);
-                }
-                ui.label(RichText::new("Edit below:").color(DIM));
-            });
+            self.lane_choice(ui);
         });
 
         let prop_h = 64.0;
@@ -146,7 +148,9 @@ impl App {
             ScrollArea::vertical().id_salt("steps-v").max_height(space).auto_shrink([false, true]).show(ui, |ui| {
                 self.grid(ui, &track, &pat, &rows, ti, (cell_w, cell_h), color, playhead);
             });
-            self.prop_lane(ui, &pat, &rows, drum, (cell_w, prop_h), color);
+            let (rect, _) = ui.allocate_exact_size(vec2(HEAD + cell_w * n as f32, prop_h), Sense::hover());
+            let area = Rect::from_min_max(rect.min + vec2(HEAD, 6.0), rect.max);
+            self.prop_lane(ui, &pat, &rows, area, area.left(), cell_w, color);
         });
         self.inspector(ui);
     }
@@ -220,8 +224,7 @@ impl App {
             if hr.clicked() {
                 self.view.lane = if drum { *pitch } else { self.view.lane };
                 self.view.cursor.0 = ri;
-                self.audio.note(ti, *pitch, self.view.velocity);
-                self.audio.note_off(ti, *pitch);
+                self.audio.tap(ti, *pitch, self.view.velocity);
             }
             hr.on_hover_text("Click to hear it");
             let in_key = drum || key.contains(*pitch);
@@ -436,8 +439,7 @@ impl App {
             }
         });
         if add && !self.audio.playing() {
-            self.audio.note(ti, pitch, vel);
-            self.audio.note_off(ti, pitch);
+            self.audio.tap(ti, pitch, vel);
         }
     }
 
@@ -476,35 +478,61 @@ impl App {
         }
     }
 
-    fn prop_lane(&mut self, ui: &mut Ui, pat: &Pattern, rows: &[u8], drum: bool, (cw, h): (f32, f32), color: Color32) {
+    /// Which note property, or automation, the lane below the grid edits.
+    pub fn lane_choice(&mut self, ui: &mut Ui) {
+        ui.label(RichText::new("Edit below").color(DIM));
+        let name = Prop::ALL.iter().find(|p| p.0 == self.view.prop).map_or("", |p| p.1);
+        combo(ui, "Edit below the grid", 86.0, name, |ui| {
+            for (p, n) in Prop::ALL {
+                ui.selectable_value(&mut self.view.prop, p, n);
+            }
+        });
+        if self.view.prop == Prop::Automation {
+            self.auto_choice(ui);
+        }
+    }
+
+    /// Bars for one note property. `x0` is the screen position of step zero and
+    /// `cw` the width of a step, so the lane follows any scrolled grid.
+    #[allow(clippy::too_many_arguments)]
+    pub fn prop_lane(&mut self, ui: &mut Ui, pat: &Pattern, rows: &[u8], area: Rect, x0: f32, cw: f32, color: Color32) {
         let prop = self.view.prop;
-        let (rect, _) = ui.allocate_exact_size(vec2(HEAD + cw * pat.steps as f32, h), Sense::hover());
-        let area = Rect::from_min_max(rect.min + vec2(HEAD, 6.0), rect.max);
+        if prop == Prop::Automation {
+            self.auto_lane(ui, pat, area, x0, cw, color);
+            return;
+        }
+        let drum = self.track().is_some_and(|t| t.instrument.is_drum());
         let r = ui.interact(area, ui.scope_id().with("props"), Sense::click_and_drag());
         let p = ui.painter();
         p.rect_filled(area, 3.0, WELL);
-        let head = pos2(ui.clip_rect().left().max(rect.left()) + 8.0, area.center().y);
+        let head = pos2(f32::max(ui.clip_rect().left(), area.left() - HEAD) + 8.0, area.center().y);
         let name = Prop::ALL.iter().find(|x| x.0 == prop).map_or("", |x| x.1);
         p.text(head, Align2::LEFT_CENTER, name, small(), DIM);
+        let p = p.with_clip_rect(area.intersect(ui.clip_rect()));
         let lane = self.view.lane;
         // Drums edit the chosen lane; melodic tracks edit every visible note of the step.
         let shown = |n: &&Note| if drum { n.pitch == lane } else { rows.contains(&n.pitch) };
         let mid = prop == Prop::Shift;
         for n in pat.notes.iter().filter(shown).filter(|n| n.start < pat.len_ticks()) {
-            let x = area.left() + n.start as f32 / pat.step_ticks as f32 * cw;
+            let x = x0 + n.start as f32 / pat.step_ticks as f32 * cw;
             let v = prop.get(n, pat.step_ticks).clamp(0.0, 1.0);
             let y = area.bottom() - v * area.height();
             let from = if mid { area.center().y } else { area.bottom() };
             let c = if self.view.sel.contains(&n.id) { Color32::WHITE } else { color };
-            p.rect_filled(Rect::from_two_pos(pos2(x + 2.0, from), pos2(x + cw - 2.0, y)), 2.0, c.gamma_multiply(0.75));
-            p.hline(x + 2.0..=x + cw - 2.0, y, Stroke::new(2.0, c));
+            let w = f32::min(cw, 40.0);
+            p.rect_filled(Rect::from_two_pos(pos2(x + 2.0, from), pos2(x + w - 2.0, y)), 2.0, c.gamma_multiply(0.75));
+            p.hline(x + 2.0..=x + w - 2.0, y, Stroke::new(2.0, c));
         }
         if let Some(pos) = r.interact_pointer_pos().filter(|_| r.dragged() || r.is_pointer_button_down_on()) {
-            let step = ((pos.x - area.left()) / cw).floor().clamp(0.0, pat.steps as f32 - 1.0) as u32;
+            let step = ((pos.x - x0) / cw).floor().clamp(0.0, pat.steps as f32 - 1.0) as u32;
             let v = ((area.bottom() - pos.y) / area.height()).clamp(0.0, 1.0);
             let (a, b) = (step * pat.step_ticks, (step + 1) * pat.step_ticks);
-            let hit: Vec<NoteId> =
+            let mut hit: Vec<NoteId> =
                 pat.notes.iter().filter(shown).filter(|n| (a..b).contains(&n.start)).map(|n| n.id).collect();
+            // With part of a chord selected, change only that part.
+            if hit.iter().any(|h| self.view.sel.contains(h)) {
+                hit.retain(|h| self.view.sel.contains(h));
+            }
             if !hit.is_empty() {
                 let grid = pat.step_ticks;
                 self.drag_pattern(20 + prop as u64, name, |p| {
@@ -513,6 +541,125 @@ impl App {
                 if let Some(n) = self.pattern().and_then(|p| p.note(hit[0])) {
                     r.show_tooltip_text(prop.text(n));
                 }
+            }
+        }
+    }
+
+    /// Everything on the track that a lane can automate.
+    fn auto_targets(&self) -> Vec<Target> {
+        let Some(t) = self.track() else { return vec![] };
+        let mut v: Vec<Target> = vec![];
+        if t.instrument.is_drum() {
+            v.extend((0..drum::COUNT as u16).map(|p| Target::Inst(self.view.lane as u16 * DRUM_STRIDE + p)));
+        } else {
+            v.extend((0..t.instrument.params.len() as u16).map(Target::Inst));
+        }
+        v.extend((0..STRIP.len() as u8).map(Target::Strip));
+        for (s, e) in t.effects.iter().enumerate() {
+            v.extend((0..e.kind.specs().len() as u8).map(|param| Target::Fx { slot: s as u8, param }));
+        }
+        // Lanes that exist are always offered, whatever drum lane is selected.
+        for a in self.pattern().into_iter().flat_map(|p| &p.automation) {
+            if !v.contains(&a.target) {
+                v.push(a.target);
+            }
+        }
+        v
+    }
+    fn auto_target(&self) -> Option<Target> {
+        let t = self.track()?;
+        let first = self.pattern().and_then(|p| p.automation.first()).map(|a| a.target);
+        let default = match t.instrument.kind {
+            InstrumentKind::Drum => Target::Strip(strip::VOLUME as u8),
+            InstrumentKind::Sampler => Target::Inst(sampler::CUTOFF as u16),
+            _ => Target::Inst(synth::CUTOFF as u16),
+        };
+        self.view.auto.filter(|a| a.0 == t.id && t.spec(a.1).is_some()).map(|a| a.1).or(first).or(Some(default))
+    }
+    fn auto_choice(&mut self, ui: &mut Ui) {
+        let (Some(t), Some(now)) = (self.track(), self.auto_target()) else { return };
+        let id = t.id;
+        let used: Vec<Target> =
+            self.pattern().map(|p| p.automation.iter().map(|a| a.target).collect()).unwrap_or_default();
+        let list: Vec<(Target, String)> = self.auto_targets().into_iter().map(|x| (x, t.target_name(x))).collect();
+        let text = t.target_name(now);
+        if used.contains(&now) && ui.button("Clear").on_hover_text("Remove this automation lane").clicked() {
+            self.edit_pattern("Clear automation", |p| p.automation.retain(|a| a.target != now));
+        }
+        combo(ui, "Automated control", 150.0, text, |ui| {
+            for (x, n) in list {
+                let c = if used.contains(&x) { ACCENT } else { TEXT };
+                if ui.selectable_label(x == now, RichText::new(n).color(c)).clicked() {
+                    self.view.auto = Some((id, x));
+                }
+            }
+        });
+    }
+
+    /// Breakpoints: draw with the pointer, right-drag to erase.
+    fn auto_lane(&mut self, ui: &mut Ui, pat: &Pattern, area: Rect, x0: f32, cw: f32, color: Color32) {
+        let Some(target) = self.auto_target() else { return };
+        let Some(t) = self.track() else { return };
+        let (Some(spec), Some(base)) = (t.spec(target), t.base_value(target)) else { return };
+        let r = ui.interact(area, ui.scope_id().with("auto"), Sense::click_and_drag());
+        let p = ui.painter().with_clip_rect(area.intersect(ui.clip_rect()));
+        p.rect_filled(area, 3.0, WELL);
+        let y_of = |v: f32| area.bottom() - 3.0 - spec.to_norm(v) * (area.height() - 6.0);
+        let x_of = |tick: u32| x0 + tick as f32 / pat.step_ticks as f32 * cw;
+        for s in 0..=pat.steps {
+            p.vline(x0 + s as f32 * cw, area.y_range(), Stroke::new(1.0, PANEL));
+        }
+        let lane = pat.automation.iter().find(|a| a.target == target);
+        let end = x_of(pat.len_ticks());
+        match lane.filter(|l| !l.points.is_empty()) {
+            Some(l) => {
+                let mut line = vec![pos2(x0, y_of(l.points[0].value))];
+                line.extend(l.points.iter().map(|a| pos2(x_of(a.tick), y_of(a.value))));
+                line.push(pos2(end, y_of(l.points[l.points.len() - 1].value)));
+                p.add(Shape::line(line, Stroke::new(1.5, color)));
+                for a in &l.points {
+                    p.circle_filled(pos2(x_of(a.tick), y_of(a.value)), 3.0, color);
+                }
+            }
+            None => {
+                p.hline(x0..=end, y_of(base), Stroke::new(1.0, DIM));
+                p.text(area.center(), Align2::CENTER_CENTER, "Draw here to automate this control", small(), DIM);
+            }
+        }
+        let erase = ui.input(|i| i.pointer.secondary_down());
+        if let Some(pos) = r.interact_pointer_pos().filter(|_| r.dragged() || r.is_pointer_button_down_on()) {
+            let step = ((pos.x - x0) / cw).floor().clamp(0.0, pat.steps as f32 - 1.0) as u32;
+            let v = spec.from_norm((area.bottom() - 3.0 - pos.y) / (area.height() - 6.0));
+            let (a, b) = (step * pat.step_ticks, (step + 1) * pat.step_ticks);
+            let mut full = false;
+            self.drag_pattern(31, "Automation", |p| {
+                let at = p.automation.iter().position(|l| l.target == target);
+                let i = match at {
+                    Some(i) => i,
+                    None if erase => return,
+                    None if p.automation.len() >= MAX_AUTO_LANES => {
+                        full = true;
+                        return;
+                    }
+                    None => {
+                        p.automation.push(AutoLane { target, points: vec![] });
+                        p.automation.len() - 1
+                    }
+                };
+                let points = &mut p.automation[i].points;
+                points.retain(|q| !(a..b).contains(&q.tick));
+                if !erase && points.len() < MAX_AUTO_POINTS {
+                    let k = points.partition_point(|q| q.tick < a);
+                    points.insert(k, AutoPoint { tick: a, value: v });
+                }
+                if points.is_empty() {
+                    p.automation.remove(i);
+                }
+            });
+            if full {
+                self.fail(format!("A pattern can hold at most {MAX_AUTO_LANES} automation lanes."));
+            } else if !erase {
+                r.show_tooltip_text(format!("{} {}", spec.name, spec.format(v)));
             }
         }
     }

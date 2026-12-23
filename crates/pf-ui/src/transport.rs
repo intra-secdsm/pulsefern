@@ -67,12 +67,19 @@ impl App {
     pub fn transport(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         ui.add_space(4.0);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.menu_button("Project", |ui| {
                 for a in [Action::New, Action::Open, Action::Save, Action::SaveAs] {
                     self.menu_item(ui, a, true);
                 }
+                self.menu_item(ui, Action::Export, true);
                 ui.separator();
+                for (n, d) in [("Start screen", Dialog::Welcome), ("Project details", Dialog::Details)] {
+                    if ui.button(n).clicked() {
+                        self.dialog = Some(d);
+                        ui.close();
+                    }
+                }
                 if ui.button("Settings").clicked() {
                     self.dialog = Some(Dialog::Settings);
                     ui.close();
@@ -172,6 +179,15 @@ impl App {
                 self.doc.edit("Key", |p| p.key = key);
             }
 
+            let song = self.audio.song_mode();
+            for (n, on, tip) in [("Scene", false, "Loop the chosen scene"), ("Song", true, "Play the arrangement")] {
+                if ui.selectable_label(song == on, n).on_hover_text(tip).clicked() {
+                    self.set_song_mode(on);
+                }
+            }
+            if lamp(ui, "Rec", self.view.record, BAD, &self.tip(&ctx, Action::Record)).clicked() {
+                self.view.record ^= true;
+            }
             let m = self.audio.metronome;
             if lamp(ui, "Click", m, ACCENT, &self.tip(&ctx, Action::Metronome)).clicked() {
                 self.run(Action::Metronome);
@@ -179,8 +195,6 @@ impl App {
             if lamp(ui, "Count-in", self.view.count_in, ACCENT, "Count in one bar before playing").clicked() {
                 self.view.count_in ^= true;
             }
-
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.audio_status(ui));
         });
         self.scene_row(ui);
         ui.add_space(3.0);
@@ -235,64 +249,76 @@ impl App {
         let (playing, live, pending) = self.audio.telemetry().map_or((false, 0, 0), |t| {
             (t.playing.load(Relaxed), t.scene.load(Relaxed) as usize, t.pending.load(Relaxed) as usize)
         });
-        ui.horizontal(|ui| {
-            ui.label(RichText::new("Scenes").color(DIM));
-            let scenes: Vec<(SceneId, String)> = self.project().scenes.iter().map(|s| (s.id, s.name.clone())).collect();
-            let many = scenes.len() > 1;
-            for (i, (id, name)) in scenes.into_iter().enumerate() {
-                if self.view.rename.as_ref().is_some_and(|r| r.0 == id.0) {
-                    self.rename_field(ui, id.0, |p, n| {
-                        if let Some(s) = p.scene_mut(id) {
-                            s.name = n;
+        ui.with_layout(Layout::right_to_left(Align::Center).with_main_wrap(false), |ui| {
+            ui.set_max_height(24.0);
+            if ui.selectable_label(self.view.browser, "Browser").clicked() {
+                self.view.browser ^= true;
+            }
+            self.audio_status(ui);
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                ScrollArea::horizontal().id_salt("scenes").show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Scenes").color(DIM));
+                        let scenes: Vec<(SceneId, String)> =
+                            self.project().scenes.iter().map(|s| (s.id, s.name.clone())).collect();
+                        let many = scenes.len() > 1;
+                        for (i, (id, name)) in scenes.into_iter().enumerate() {
+                            if self.view.rename.as_ref().is_some_and(|r| r.0 == id.0) {
+                                self.rename_field(ui, id.0, |p, n| {
+                                    if let Some(s) = p.scene_mut(id) {
+                                        s.name = n;
+                                    }
+                                });
+                                continue;
+                            }
+                            let blink = pending == i + 1 && ui.input(|x| x.time) % 0.5 < 0.25;
+                            let mut text = RichText::new(&name);
+                            if (playing && live == i && !self.audio.song_mode()) || blink {
+                                text = text.color(GOOD);
+                            }
+                            let r = ui.selectable_label(self.view.scene == id, text);
+                            if r.clicked() {
+                                self.select_scene(id);
+                            }
+                            if r.double_clicked() {
+                                self.view.rename = Some((id.0, name.clone()));
+                            }
+                            r.on_hover_text("Click to launch, double-click to rename").context_menu(|ui| {
+                                if ui.button("Rename").clicked() {
+                                    self.view.rename = Some((id.0, name.clone()));
+                                    ui.close();
+                                }
+                                if ui.button("Duplicate (sharing patterns)").clicked() {
+                                    self.add_scene(Some(id));
+                                    ui.close();
+                                }
+                                let used = self.project().song.iter().any(|s| s.scene == id);
+                                let b = ui.add_enabled(many && !used, Button::new("Delete"));
+                                if b.on_disabled_hover_text("Still used in the song, or the only scene").clicked() {
+                                    self.doc.edit("Delete scene", |p| p.scenes.retain(|s| s.id != id));
+                                    ui.close();
+                                }
+                            });
                         }
+                        if ui.button("+").on_hover_text("New scene from the current one").clicked() {
+                            self.add_scene(Some(self.view.scene));
+                        }
+                        ui.separator();
+                        ui.label(RichText::new("Switch").color(DIM));
+                        let names = [
+                            (Quant::Now, "now"),
+                            (Quant::Beat, "next beat"),
+                            (Quant::Bar, "next bar"),
+                            (Quant::PatternEnd, "pattern end"),
+                        ];
+                        let text = names.iter().find(|n| n.0 == self.view.quant).map_or("", |n| n.1);
+                        combo(ui, "When scenes switch", 96.0, text, |ui| {
+                            for (q, n) in names {
+                                ui.selectable_value(&mut self.view.quant, q, n);
+                            }
+                        });
                     });
-                    continue;
-                }
-                let blink = pending == i + 1 && ui.input(|x| x.time) % 0.5 < 0.25;
-                let mut text = RichText::new(&name);
-                if (playing && live == i && !self.audio.song_mode()) || blink {
-                    text = text.color(GOOD);
-                }
-                let r = ui.selectable_label(self.view.scene == id, text);
-                if r.clicked() {
-                    self.select_scene(id);
-                }
-                if r.double_clicked() {
-                    self.view.rename = Some((id.0, name.clone()));
-                }
-                r.on_hover_text("Click to launch, double-click to rename").context_menu(|ui| {
-                    if ui.button("Rename").clicked() {
-                        self.view.rename = Some((id.0, name.clone()));
-                        ui.close();
-                    }
-                    if ui.button("Duplicate (sharing patterns)").clicked() {
-                        self.add_scene(Some(id));
-                        ui.close();
-                    }
-                    let used = self.project().song.iter().any(|s| s.scene == id);
-                    let b = ui.add_enabled(many && !used, Button::new("Delete"));
-                    if b.on_disabled_hover_text("Still used in the song, or the only scene").clicked() {
-                        self.doc.edit("Delete scene", |p| p.scenes.retain(|s| s.id != id));
-                        ui.close();
-                    }
                 });
-            }
-            if ui.button("+").on_hover_text("New scene from the current one").clicked() {
-                self.add_scene(Some(self.view.scene));
-            }
-            ui.separator();
-            ui.label(RichText::new("Switch").color(DIM));
-            let names = [
-                (Quant::Now, "now"),
-                (Quant::Beat, "next beat"),
-                (Quant::Bar, "next bar"),
-                (Quant::PatternEnd, "pattern end"),
-            ];
-            let text = names.iter().find(|n| n.0 == self.view.quant).map_or("", |n| n.1);
-            combo(ui, "When scenes switch", 96.0, text, |ui| {
-                for (q, n) in names {
-                    ui.selectable_value(&mut self.view.quant, q, n);
-                }
             });
         });
     }

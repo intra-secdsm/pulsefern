@@ -21,15 +21,46 @@ pub struct Doc {
     saved: u64,
     counter: u64,
     gesture: Option<(u64, Instant)>,
+    /// Shown and played instead of `project` until kept or discarded.
+    audition: Option<(String, Project)>,
     pub path: Option<PathBuf>,
 }
 
 impl Doc {
     pub fn new(project: Project) -> Self {
-        Self { project, undo: vec![], redo: vec![], rev: 0, saved: 0, counter: 0, gesture: None, path: None }
+        Self {
+            project,
+            undo: vec![],
+            redo: vec![],
+            rev: 0,
+            saved: 0,
+            counter: 0,
+            gesture: None,
+            audition: None,
+            path: None,
+        }
     }
     pub fn project(&self) -> &Project {
+        self.audition.as_ref().map_or(&self.project, |a| &a.1)
+    }
+    /// The project without anything that is only being auditioned.
+    pub fn committed(&self) -> &Project {
         &self.project
+    }
+    /// Try out a changed project. The next edit keeps it, undo discards it.
+    pub fn audition(&mut self, label: &str, p: Project) {
+        self.audition = Some((label.into(), p));
+    }
+    pub fn auditioning(&self) -> Option<&str> {
+        self.audition.as_ref().map(|a| a.0.as_str())
+    }
+    pub fn keep(&mut self) {
+        if let Some((label, p)) = self.audition.take() {
+            self.edit(&label, |x| *x = p);
+        }
+    }
+    pub fn discard(&mut self) {
+        self.audition = None;
     }
     /// Changes whenever the project does.
     pub fn rev(&self) -> u64 {
@@ -60,6 +91,7 @@ impl Doc {
 
     /// Make one undoable change. Nothing is recorded if `f` changes nothing.
     pub fn edit<T>(&mut self, label: &str, f: impl FnOnce(&mut Project) -> T) -> T {
+        self.keep();
         self.gesture = None;
         let before = self.project.clone();
         let r = f(&mut self.project);
@@ -75,6 +107,7 @@ impl Doc {
     /// Continuous change, such as a knob drag. All calls with the same `key`
     /// until [`Self::settle`] ends the gesture share one undo step.
     pub fn drag(&mut self, key: u64, label: &str, f: impl FnOnce(&mut Project)) {
+        self.keep();
         if self.gesture.is_none_or(|g| g.0 != key) {
             self.checkpoint(label);
         }
@@ -94,15 +127,22 @@ impl Doc {
     }
 
     pub fn undo_label(&self) -> Option<&str> {
+        if self.audition.is_some() {
+            return Some("Audition");
+        }
         self.undo.last().map(|s| s.label.as_str())
     }
     pub fn redo_label(&self) -> Option<&str> {
         self.redo.last().map(|s| s.label.as_str())
     }
     pub fn undo(&mut self) -> bool {
+        if self.audition.take().is_some() {
+            return true;
+        }
         Self::travel(&mut self.undo, &mut self.redo, &mut self.project, &mut self.rev, &mut self.gesture)
     }
     pub fn redo(&mut self) -> bool {
+        self.discard();
         Self::travel(&mut self.redo, &mut self.undo, &mut self.project, &mut self.rev, &mut self.gesture)
     }
     fn travel(

@@ -34,7 +34,7 @@ fn group(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui)) {
         |ui| {
             ui.vertical(|ui| {
                 ui.label(RichText::new(title).size(11.0).color(DIM));
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
                     add(ui);
                 });
@@ -47,6 +47,7 @@ impl App {
     fn bottom_tabs(&mut self, ui: &mut Ui) {
         ui.selectable_value(&mut self.view.bottom, Bottom::Sound, RichText::new("Sound").strong());
         ui.selectable_value(&mut self.view.bottom, Bottom::Mixer, RichText::new("Mixer").strong());
+        ui.selectable_value(&mut self.view.bottom, Bottom::Generate, RichText::new("Generate").strong());
     }
     pub fn bottom_header(&mut self, ui: &mut Ui, add: impl FnOnce(&mut Self, &mut Ui)) {
         ui.add_space(4.0);
@@ -70,6 +71,10 @@ impl App {
                     self.param_groups(ui, SAMPLER_GROUPS, color);
                 }
                 _ => self.param_groups(ui, SYNTH_GROUPS, color),
+            }
+            if !track.instrument.is_drum() {
+                ui.add_space(4.0);
+                self.arp_panel(ui, &track);
             }
             ui.add_space(4.0);
             let i = self.track_index().unwrap_or(0) as u16;
@@ -104,6 +109,37 @@ impl App {
         });
     }
 
+    fn arp_panel(&mut self, ui: &mut Ui, track: &Track) {
+        let i = self.track_index().unwrap_or(0);
+        crate::generate::section(ui, "Arpeggiator", |ui| {
+            ui.horizontal(|ui| {
+                let mut a = track.arp;
+                if lamp(ui, "On", a.on, GOOD, "Play held chords one note at a time").clicked() {
+                    a.on ^= true;
+                }
+                let name = ArpMode::ALL.iter().find(|m| m.0 == a.mode).map_or("", |m| m.1);
+                combo(ui, "Arpeggiator order", 90.0, name, |ui| {
+                    for (m, n) in ArpMode::ALL {
+                        ui.selectable_value(&mut a.mode, m, n);
+                    }
+                });
+                let name = Pattern::GRIDS.iter().find(|g| g.1 == a.rate).map_or("custom", |g| g.0);
+                combo(ui, "Arpeggiator speed", 58.0, name, |ui| {
+                    for (n, t) in Pattern::GRIDS {
+                        ui.selectable_value(&mut a.rate, t, n);
+                    }
+                });
+                ui.label(RichText::new("Octaves").color(DIM));
+                ui.add(DragValue::new(&mut a.octaves).range(1..=4).speed(0.05));
+                ui.label(RichText::new("Gate").color(DIM));
+                ui.add(DragValue::new(&mut a.gate).range(1..=100).speed(0.3).suffix(" %"));
+                if a != track.arp {
+                    self.doc.drag(35, "Arpeggiator", |p| p.tracks[i].arp = a);
+                }
+            });
+        });
+    }
+
     fn drum_panel(&mut self, ui: &mut Ui, track: &Track, color: Color32) {
         let lane = (self.view.lane as usize).min(track.instrument.lanes.len().saturating_sub(1));
         let i = self.track_index().unwrap_or(0);
@@ -111,7 +147,7 @@ impl App {
             for (n, l) in track.instrument.lanes.iter().enumerate() {
                 if ui.selectable_label(n == lane, &l.name).clicked() {
                     self.view.lane = n as u8;
-                    self.audio.note(i, n as u8, self.view.velocity);
+                    self.audio.tap(i, n as u8, self.view.velocity);
                 }
             }
         });
@@ -232,7 +268,7 @@ impl App {
                 }
                 if ui.button("Play").clicked() {
                     let root = track.instrument.params[sampler::ROOT] as u8;
-                    self.audio.note(i, root, self.view.velocity);
+                    self.audio.tap(i, root, self.view.velocity);
                 }
             }
         });

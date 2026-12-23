@@ -8,17 +8,29 @@ use pf_model::*;
 
 impl App {
     pub fn editor(&mut self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
-            for (e, n, a) in [(Editor::Steps, "Steps", Action::EditorSteps)] {
+        ui.horizontal_wrapped(|ui| {
+            for (e, n, a) in [
+                (Editor::Steps, "Steps", Action::EditorSteps),
+                (Editor::Roll, "Piano roll", Action::EditorPiano),
+                (Editor::Tracker, "Tracker", Action::EditorTracker),
+                (Editor::Song, "Song", Action::EditorSong),
+            ] {
                 let tip = self.shortcut_text(ui.ctx(), a);
                 if ui.selectable_label(self.view.editor == e, RichText::new(n).strong()).on_hover_text(tip).clicked() {
                     self.view.editor = e;
                 }
             }
             ui.separator();
-            self.pattern_bar(ui);
+            if self.view.editor != Editor::Song {
+                self.pattern_bar(ui);
+            }
         });
         ui.add_space(4.0);
+        self.audition_bar(ui);
+        if self.view.editor == Editor::Song {
+            self.song(ui);
+            return;
+        }
         if self.track().is_none() {
             ui.centered_and_justified(|ui| ui.label(RichText::new("Add a track to start making music.").color(DIM)));
             return;
@@ -35,6 +47,9 @@ impl App {
         }
         match self.view.editor {
             Editor::Steps => self.steps(ui),
+            Editor::Roll => self.roll(ui),
+            Editor::Tracker => self.tracker(ui),
+            Editor::Song => {}
         }
     }
 
@@ -107,11 +122,6 @@ impl App {
         if r.on_hover_text("Loop length. Tracks may differ, for polymeter.").changed() {
             self.drag_pattern(3, "Pattern length", |p| p.steps = steps);
         }
-        for n in [16, 32, 64] {
-            if ui.selectable_label(steps == n, n.to_string()).clicked() {
-                self.edit_pattern("Pattern length", |p| p.steps = n);
-            }
-        }
         if hidden > 0 {
             ui.label(RichText::new(format!("{hidden} beyond end")).color(WARN)).on_hover_text(
                 "Notes after the loop end are kept but silent. Lengthen the pattern to hear them again.",
@@ -130,10 +140,16 @@ impl App {
             }
         });
         ui.menu_button("Tools", |ui| self.pattern_tools(ui));
+    }
+
+    pub fn tool_choice(&mut self, ui: &mut Ui) {
+        ui.selectable_value(&mut self.view.tool, Tool::Draw, "Draw")
+            .on_hover_text("Click and drag to add notes. Hold Ctrl to select instead.");
+        ui.selectable_value(&mut self.view.tool, Tool::Select, "Select").on_hover_text("Click or drag to select");
+        self.lock_choice(ui);
         ui.separator();
-        ui.selectable_value(&mut self.view.tool, Tool::Draw, "Draw").on_hover_text("Click toggles notes, drag paints");
-        ui.selectable_value(&mut self.view.tool, Tool::Select, "Select")
-            .on_hover_text("Click or drag selects. In Draw, hold Ctrl for the same.");
+    }
+    pub fn lock_choice(&mut self, ui: &mut Ui) {
         let tip = format!(
             "Lock mode ({}): turning a knob changes only the selected notes",
             self.shortcut_text(ui.ctx(), Action::LockMode)
@@ -175,6 +191,14 @@ impl App {
             let seed = hash64(&[self.project().seed, self.doc.rev()]);
             self.edit_pattern("Humanize", |p| p.humanize(&sel, 14, 12, seed));
         }
+        ui.menu_button("Length", |ui| {
+            for n in [8, 16, 32, 64, 128] {
+                if ui.button(format!("{n} steps")).clicked() {
+                    self.edit_pattern("Pattern length", |p| p.steps = n);
+                    ui.close();
+                }
+            }
+        });
         if ui.button("Double length").on_hover_text("Repeat the pattern after itself").clicked() {
             self.double_pattern();
         }

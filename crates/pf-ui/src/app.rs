@@ -3,6 +3,7 @@ use crate::audio::Audio;
 use crate::doc::Doc;
 use crate::prefs::Prefs;
 use crate::theme;
+use crate::tracker::Entry;
 use egui::Key;
 use egui::*;
 use pf_engine::{Command, Mode, Quant};
@@ -13,12 +14,16 @@ use std::time::{Duration, Instant};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Editor {
     Steps,
+    Roll,
+    Tracker,
+    Song,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Bottom {
     Sound,
     Mixer,
+    Generate,
     Hidden,
 }
 
@@ -32,6 +37,8 @@ pub enum Tool {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Next {
     New,
+    /// A genre starter, or the demo.
+    Starter(Option<Genre>),
     Open(Option<PathBuf>),
     Quit,
 }
@@ -39,6 +46,9 @@ pub enum Next {
 pub enum Dialog {
     Settings,
     Help,
+    Welcome,
+    Export,
+    Details,
     Unsaved(Next),
     Recover(PathBuf),
 }
@@ -64,6 +74,30 @@ pub struct View {
     pub quant: Quant,
     pub count_in: bool,
     pub rename: Option<(u64, String)>,
+    /// Control shown in the automation lane, per track.
+    pub auto: Option<(TrackId, Target)>,
+    pub snap: u32,
+    /// Length of the last note touched; new notes copy it.
+    pub last_len: u32,
+    pub roll_zoom: f32,
+    pub roll_h: f32,
+    /// Pattern the piano roll last scrolled to.
+    pub roll_seen: Option<PatternId>,
+    pub roll_pitch: u8,
+    pub trk: crate::tracker::Cursor,
+    pub trk_scroll: bool,
+    pub entry: crate::tracker::Entry,
+    pub advance: u32,
+    pub fx_cols: usize,
+    pub follow: bool,
+    pub record: bool,
+    pub section: Option<SectionId>,
+    pub song_zoom: f32,
+    pub browser: bool,
+    /// Side panels have been chosen for the first window size.
+    pub sized: bool,
+    /// Previous instrument of a track, for comparing sounds.
+    pub compare: Option<(TrackId, Instrument)>,
 }
 
 pub struct App {
@@ -79,6 +113,10 @@ pub struct App {
     autosaved: (u64, Instant),
     quitting: bool,
     pub learning: Option<Action>,
+    pub generator: crate::generate::GenPanel,
+    pub browser: crate::browser::Browser,
+    pub export: crate::export::ExportSettings,
+    pub job: Option<crate::export::Job>,
 }
 
 /// The computer keyboard as two octaves of piano keys.
@@ -136,7 +174,8 @@ pub fn own_arrows(ui: &Ui, r: &Response) {
 /// First-run project: a playable beat with nothing to load.
 pub fn starting_project() -> Project {
     let mut p = Project::empty();
-    let t = p.add_track("Drums", Instrument::new(InstrumentKind::Drum)).expect("an empty project has room");
+    let kit = crate::browser::first_sound(&mut p, InstrumentKind::Drum);
+    let t = p.add_track("Drums", kit).expect("an empty project has room");
     let pid = p.tracks[0].patterns[0].id;
     for s in 0..16u32 {
         let mut hit = |lane: u8, vel: u8| {
@@ -163,12 +202,14 @@ impl App {
         theme::install(ctx);
         let prefs = Prefs::load();
         ctx.set_zoom_factor(prefs.zoom);
-        let mut app = Self::with_project(starting_project(), prefs);
+        let mut app = Self::with_project(pf_content::demo(), prefs);
         app.audio.rescan();
         if let Some(p) = open {
             app.load(&p);
         } else if let Some(r) = pf_project::pending_recovery() {
             app.dialog = Some(Dialog::Recover(r));
+        } else if app.prefs.show_welcome {
+            app.dialog = Some(Dialog::Welcome);
         }
         app.audio.open(app.doc.project());
         app
@@ -194,6 +235,25 @@ impl App {
             quant: Quant::Bar,
             count_in: false,
             rename: None,
+            auto: None,
+            snap: STEP,
+            last_len: STEP,
+            roll_zoom: 1.0,
+            roll_h: 14.0,
+            roll_seen: None,
+            roll_pitch: 67,
+            trk: Default::default(),
+            trk_scroll: false,
+            entry: crate::tracker::Entry::Play,
+            advance: 1,
+            fx_cols: 1,
+            follow: true,
+            record: false,
+            section: None,
+            song_zoom: 1.0,
+            browser: true,
+            sized: false,
+            compare: None,
         };
         Self {
             audio: Audio::new(prefs.audio(), prefs.monitor_gain()),
@@ -208,6 +268,10 @@ impl App {
             autosaved: (0, Instant::now()),
             quitting: false,
             learning: None,
+            generator: Default::default(),
+            browser: Default::default(),
+            export: Default::default(),
+            job: None,
         }
     }
 
@@ -276,13 +340,19 @@ impl App {
             self.view.track = t;
             self.view.sel.clear();
             self.view.lane = 0;
+            self.view.trk.voice = 0;
+            self.view.trk.field = 0;
+            self.view.trk.anchor = None;
         }
     }
     pub fn select_scene(&mut self, s: SceneId) {
         self.view.scene = s;
         self.view.sel.clear();
-        let i = self.scene_index();
-        self.audio.send(Command::Launch(i, self.view.quant));
+        // While the song plays, looking at a scene must not disturb it.
+        if !self.audio.song_mode() {
+            let i = self.scene_index();
+            self.audio.send(Command::Launch(i, self.view.quant));
+        }
     }
 
     pub fn toast(&mut self, text: impl Into<String>) {
@@ -302,6 +372,11 @@ impl App {
         self.view.track = self.doc.project().tracks.first().map_or(TrackId(0), |t| t.id);
         self.view.sel.clear();
         self.view.lane = 0;
+        self.view.section = None;
+        self.view.compare = None;
+        self.view.trk = Default::default();
+        self.generator.genre = Genre::from_name(&self.doc.project().genre).unwrap_or(self.generator.genre);
+        self.set_song_mode(false);
         self.audio.looped = None;
         self.audio.send(Command::Loop(None));
         self.audio.send(Command::Launch(0, Quant::Now));
@@ -334,7 +409,7 @@ impl App {
                 p
             }
         };
-        let mut copy = self.project().clone();
+        let mut copy = self.doc.committed().clone();
         if let Some(n) = path.file_stem() {
             copy.name = n.to_string_lossy().into_owned();
         }
@@ -363,6 +438,10 @@ impl App {
     pub fn finish(&mut self, next: Next) {
         match next {
             Next::New => self.replace(starting_project(), None),
+            Next::Starter(g) => {
+                self.replace(g.map_or_else(pf_content::demo, pf_content::starter), None);
+                self.toast(format!("Opened {}. Press Space to play.", g.map_or("the demo", Genre::name)));
+            }
             Next::Open(Some(p)) => self.load(&p),
             Next::Open(None) => {
                 if let Some(p) = self.dialog_for().pick_file() {
@@ -386,7 +465,7 @@ impl App {
         let due = self.autosaved.1.elapsed() > Duration::from_secs(20);
         if due && self.doc.dirty() && self.doc.rev() != self.autosaved.0 {
             self.autosaved = (self.doc.rev(), Instant::now());
-            let p = self.project().clone();
+            let p = self.doc.committed().clone();
             std::thread::spawn(move || {
                 let _ = pf_project::autosave(&p);
             });
@@ -468,6 +547,9 @@ impl App {
             Action::SelectAll => {
                 self.view.sel = self.pattern().map(|p| p.notes.iter().map(|n| n.id).collect()).unwrap_or_default();
             }
+            Action::Delete if self.view.editor == Editor::Tracker && self.view.trk.anchor.is_none() => {
+                self.tracker_delete()
+            }
             Action::Delete => {
                 let sel = std::mem::take(&mut self.view.sel);
                 if !sel.is_empty() {
@@ -500,7 +582,12 @@ impl App {
             Action::OctaveDown => self.view.octave = (self.view.octave - 1).max(0),
             Action::OctaveUp => self.view.octave = (self.view.octave + 1).min(8),
             Action::EditorSteps => self.view.editor = Editor::Steps,
-            Action::EditorPiano | Action::EditorTracker | Action::EditorSong | Action::ToggleBrowser => {}
+            Action::EditorPiano => self.view.editor = Editor::Roll,
+            Action::EditorTracker => self.view.editor = Editor::Tracker,
+            Action::EditorSong => self.view.editor = Editor::Song,
+            Action::ToggleBrowser => self.view.browser ^= true,
+            Action::Record => self.view.record ^= true,
+            Action::Export => self.dialog = Some(Dialog::Export),
             Action::LockMode => self.view.lock_mode ^= true,
             Action::Help => self.dialog = Some(Dialog::Help),
         }
@@ -561,7 +648,8 @@ impl App {
     /// Enter a note played on the computer keyboard at the step cursor when
     /// playback is stopped, or just sound it while playing.
     fn piano_keys(&mut self, ctx: &Context) {
-        if ctx.egui_wants_keyboard_input() || self.dialog.is_some() {
+        let entry = std::mem::replace(&mut self.view.entry, Entry::Play);
+        if ctx.text_edit_focused() || self.dialog.is_some() || entry == Entry::TrackerText {
             return;
         }
         let Some(i) = self.track_index() else { return };
@@ -593,7 +681,33 @@ impl App {
             if drum {
                 self.view.lane = pitch;
             }
+            if entry == Entry::TrackerNote {
+                self.tracker_enter(pitch);
+            } else if self.view.record {
+                self.record_note(i, pitch);
+            }
         }
+    }
+
+    /// While recording, a played note lands on the nearest step of the running
+    /// pattern, or at the cursor when stopped, which then moves on.
+    fn record_note(&mut self, ti: usize, pitch: u8) {
+        let Some((grid, steps, pid)) = self.pattern().map(|p| (p.step_ticks, p.steps, p.id)) else { return };
+        let step = match self.audio.track_tick(ti) {
+            Some(t) if self.playing_visible_pattern(ti) => (t + grid / 2) / grid % steps,
+            Some(_) => return self.toast("The scene being played is not the one shown, so nothing was recorded."),
+            None => {
+                let at = self.view.cursor.1.min(steps - 1);
+                self.view.cursor.1 = (at + 1) % steps;
+                at
+            }
+        };
+        if self.pattern().is_some_and(|p| p.at_step(step, pitch).is_some()) {
+            return;
+        }
+        let (t, mut n) = (self.view.track, Note::new(step * grid, grid, pitch));
+        n.vel = self.view.velocity;
+        self.doc.edit("Record note", |p| p.add_note(t, pid, n));
     }
 
     fn shortcuts(&mut self, ctx: &Context) {
@@ -670,6 +784,10 @@ impl App {
     /// One frame of the whole interface.
     pub fn frame(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
+        let window = ctx.content_rect().size();
+        if !std::mem::replace(&mut self.view.sized, true) {
+            self.view.browser = window.x >= 1100.0;
+        }
         self.shortcuts(&ctx);
         self.piano_keys(&ctx);
         Panel::top("transport").show(ui, |ui| self.transport(ui));
@@ -678,17 +796,28 @@ impl App {
             .default_size(226.0)
             .size_range(180.0..=360.0)
             .show(ui, |ui| self.tracks(ui));
+        if self.view.browser {
+            Panel::right("browser")
+                .resizable(true)
+                .default_size(250.0)
+                .size_range(210.0..=420.0)
+                .show(ui, |ui| self.browser(ui));
+        }
         if self.view.bottom != Bottom::Hidden {
-            Panel::bottom("bottom").resizable(true).default_size(290.0).size_range(150.0..=460.0).show(ui, |ui| {
-                match self.view.bottom {
+            Panel::bottom("bottom")
+                .resizable(true)
+                .default_size(290.0)
+                .size_range(150.0..=(window.y * 0.42).clamp(150.0, 460.0))
+                .show(ui, |ui| match self.view.bottom {
                     Bottom::Sound => self.sound(ui),
                     Bottom::Mixer => self.mixer(ui),
+                    Bottom::Generate => self.generator_panel(ui),
                     Bottom::Hidden => {}
-                }
-            });
+                });
         }
         CentralPanel::default().frame(Frame::new().fill(theme::BG).inner_margin(8.0)).show(ui, |ui| self.editor(ui));
         self.dialogs(&ctx);
+        self.export_progress(&ctx);
         self.show_toasts(&ctx);
 
         let held = ctx.input(|i| i.pointer.any_down());

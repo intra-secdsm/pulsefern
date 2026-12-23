@@ -287,7 +287,7 @@ impl Flow {
             self.at = vec2(0.0, self.at.y + self.row + GAP);
             self.row = 0.0;
         }
-        let max = Rect::from_min_size(self.origin + self.at, vec2(f32::max(self.width - self.at.x, 1.0), 2_000.0));
+        let max = Rect::from_min_size(self.origin + self.at, vec2(self.width, 2_000.0));
         let mut child = ui.new_child(UiBuilder::new().max_rect(max).layout(Layout::top_down(Align::Min)).id_salt(key));
         add(&mut child);
         let size = child.min_rect().size();
