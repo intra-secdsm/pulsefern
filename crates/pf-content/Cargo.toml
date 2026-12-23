@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 pf-model.workspace = true
 pf-dsp.workspace = true
+pf-instruments.workspace = true
 
 [dev-dependencies]
 pf-engine.workspace = true
