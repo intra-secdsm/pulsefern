@@ -10,7 +10,15 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = ["pipewire"]
+# Native PipeWire output on Linux; ALSA is always built in.
+pipewire = ["cpal/pipewire"]
+jack = ["cpal/jack"]
+asio = ["cpal/asio"]
+
 [dependencies]
 pf-engine.workspace = true
+pf-model.workspace = true
+pf-rtcheck.workspace = true
 cpal.workspace = true
-rtrb.workspace = true

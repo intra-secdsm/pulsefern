@@ -1,0 +1,391 @@
+//! Bottom panel: instrument controls and insert effects of the selected track.
+use crate::app::*;
+use crate::theme::*;
+use crate::widgets::*;
+use egui::*;
+use pf_engine::ChannelId;
+use pf_model::*;
+
+/// Synth controls in signal order.
+const SYNTH_GROUPS: &[(&str, &[usize])] = {
+    use synth::*;
+    &[
+        ("Oscillators", &[OSC1_WAVE, OSC2_WAVE, OSC_MIX, OSC2_SEMI, OSC2_FINE, PULSE_WIDTH, PWM, SUB, NOISE, TUNE]),
+        ("Voice", &[UNISON, SPREAD, WIDTH, GLIDE, VELOCITY, ACCENT, LEVEL]),
+        ("Filter", &[FILTER_TYPE, CUTOFF, RESONANCE, FILTER_ENV, KEY_TRACK, FILTER_DRIVE]),
+        ("Filter envelope", &[F_ATTACK, F_DECAY, F_SUSTAIN, F_RELEASE]),
+        ("Amp envelope", &[A_ATTACK, A_DECAY, A_SUSTAIN, A_RELEASE]),
+        ("LFO", &[LFO_WAVE, LFO_DEST, LFO_DEPTH, LFO_RATE, LFO_SYNC, LFO_DIV, LFO_RETRIG]),
+    ]
+};
+const SAMPLER_GROUPS: &[(&str, &[usize])] = {
+    use sampler::*;
+    &[
+        ("Playback", &[MODE, POLY, REVERSE, ROOT, TUNE, GAIN, PAN, VELOCITY]),
+        ("Region", &[START, END, OFFSET, LOOP, LOOP_START, LOOP_FADE]),
+        ("Envelope", &[ATTACK, DECAY, SUSTAIN, RELEASE]),
+        ("Filter", &[FILTER_TYPE, CUTOFF, RESONANCE]),
+    ]
+};
+
+fn group(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui)) {
+    Frame::new().fill(Color32::from_rgb(33, 36, 43)).corner_radius(5.0).inner_margin(Margin::symmetric(8, 5)).show(
+        ui,
+        |ui| {
+            ui.vertical(|ui| {
+                ui.label(RichText::new(title).size(11.0).color(DIM));
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 2.0;
+                    add(ui);
+                });
+            });
+        },
+    );
+}
+
+impl App {
+    fn bottom_tabs(&mut self, ui: &mut Ui) {
+        ui.selectable_value(&mut self.view.bottom, Bottom::Sound, RichText::new("Sound").strong());
+        ui.selectable_value(&mut self.view.bottom, Bottom::Mixer, RichText::new("Mixer").strong());
+    }
+    pub fn bottom_header(&mut self, ui: &mut Ui, add: impl FnOnce(&mut Self, &mut Ui)) {
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            self.bottom_tabs(ui);
+            ui.separator();
+            add(self, ui);
+        });
+        ui.add_space(2.0);
+    }
+
+    pub fn sound(&mut self, ui: &mut Ui) {
+        self.bottom_header(ui, |app, ui| app.sound_header(ui));
+        let Some(track) = self.track().cloned() else { return };
+        let color = rgb(track.color);
+        ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            match track.instrument.kind {
+                InstrumentKind::Drum => self.drum_panel(ui, &track, color),
+                InstrumentKind::Sampler => {
+                    self.sample_panel(ui, &track, color);
+                    self.param_groups(ui, SAMPLER_GROUPS, color);
+                }
+                _ => self.param_groups(ui, SYNTH_GROUPS, color),
+            }
+            ui.add_space(4.0);
+            let i = self.track_index().unwrap_or(0) as u16;
+            self.effects(ui, ChannelId::Track(i), &track.effects, color);
+        });
+    }
+
+    fn sound_header(&mut self, ui: &mut Ui) {
+        let Some(t) = self.track() else { return };
+        ui.label(RichText::new(&t.name).strong().color(rgb(t.color)));
+        ui.label(RichText::new(t.instrument.kind.name()).color(DIM));
+        if self.view.lock_mode {
+            let text = match self.view.sel.len() {
+                0 => "Lock mode: select notes first".to_string(),
+                n => format!("Lock mode: knobs change {n} selected note{}", if n == 1 { "" } else { "s" }),
+            };
+            ui.label(RichText::new(text).color(LOCK));
+        }
+    }
+
+    fn param_groups(&mut self, ui: &mut Ui, groups: &[(&str, &[usize])], color: Color32) {
+        Flow::show(ui, |ui, flow| {
+            for (name, ids) in groups {
+                flow.item(ui, |ui| {
+                    group(ui, name, |ui| {
+                        for i in *ids {
+                            self.track_param(ui, Target::Inst(*i as u16), color);
+                        }
+                    });
+                });
+            }
+        });
+    }
+
+    fn drum_panel(&mut self, ui: &mut Ui, track: &Track, color: Color32) {
+        let lane = (self.view.lane as usize).min(track.instrument.lanes.len().saturating_sub(1));
+        let i = self.track_index().unwrap_or(0);
+        ui.horizontal_wrapped(|ui| {
+            for (n, l) in track.instrument.lanes.iter().enumerate() {
+                if ui.selectable_label(n == lane, &l.name).clicked() {
+                    self.view.lane = n as u8;
+                    self.audio.note(i, n as u8, self.view.velocity);
+                }
+            }
+        });
+        let Some(l) = track.instrument.lanes.get(lane) else { return };
+        Flow::show(ui, |ui, flow| {
+            flow.item(ui, |ui| {
+                group(ui, &l.name, |ui| {
+                    for p in 0..drum::COUNT {
+                        if p == drum::SAMPLE_MIX && l.sample.is_none() {
+                            continue;
+                        }
+                        self.track_param(ui, Target::Inst(lane as u16 * DRUM_STRIDE + p as u16), color);
+                    }
+                })
+            });
+            flow.item(ui, |ui| {
+                group(ui, "Lane", |ui| {
+                    ui.vertical(|ui| {
+                        ui.horizontal(|ui| {
+                            ui.label("Sound");
+                            let mut m = l.model;
+                            combo(ui, "Drum sound", 100.0, m.name(), |ui| {
+                                for x in DrumModel::ALL {
+                                    ui.selectable_value(&mut m, x, x.name());
+                                }
+                            });
+                            if m != l.model {
+                                self.doc.edit("Drum sound", |p| p.tracks[i].instrument.lanes[lane].model = m);
+                            }
+                        });
+                        ui.horizontal(|ui| {
+                            ui.label("Choke group");
+                            let mut c = l.choke;
+                            let r = ui.add(DragValue::new(&mut c).range(0..=8).speed(0.05));
+                            if r.on_hover_text("Lanes in the same group cut each other off; 0 is none").changed() {
+                                self.doc.drag(30, "Choke group", |p| p.tracks[i].instrument.lanes[lane].choke = c);
+                            }
+                        });
+                        let name = l.sample.and_then(|s| self.project().asset(s)).map(|a| a.name.clone());
+                        ui.horizontal(|ui| {
+                            if ui.button("Layer a sample...").clicked()
+                                && let Some(id) = self.pick_sample()
+                            {
+                                self.doc.edit("Layer sample", |p| {
+                                    let l = &mut p.tracks[i].instrument.lanes[lane];
+                                    l.sample = Some(id);
+                                    l.params[drum::SAMPLE_MIX] = 0.5;
+                                });
+                            }
+                            if let Some(n) = name {
+                                ui.label(RichText::new(n).color(DIM));
+                                if ui.small_button("Remove").clicked() {
+                                    self.doc
+                                        .edit("Remove sample", |p| p.tracks[i].instrument.lanes[lane].sample = None);
+                                }
+                            }
+                        });
+                    });
+                })
+            });
+        });
+    }
+
+    /// Ask for an audio file and add it to the project.
+    pub fn pick_sample(&mut self) -> Option<AssetId> {
+        let path = rfd::FileDialog::new().add_filter("Audio", &["wav", "flac", "ogg", "mp3"]).pick_file()?;
+        self.add_sample(&path)
+    }
+    pub fn add_sample(&mut self, path: &std::path::Path) -> Option<AssetId> {
+        match pf_project::import_sample(path) {
+            Ok(a) => self.add_asset(a),
+            Err(e) => {
+                self.fail(format!("Could not import {}: {e}", path.display()));
+                None
+            }
+        }
+    }
+    /// Reuses an identical sample that is already in the project.
+    pub fn add_asset(&mut self, mut a: Asset) -> Option<AssetId> {
+        if let Some(x) = self.project().assets.iter().find(|x| x.hash == a.hash && x.data.is_some()) {
+            return Some(x.id);
+        }
+        let id = self.doc.edit("Add sample", |p| {
+            (p.assets.len() < MAX_ASSETS).then(|| {
+                a.id = AssetId(p.fresh());
+                let id = a.id;
+                p.assets.push(a);
+                id
+            })
+        });
+        if id.is_none() {
+            self.fail(format!("A project can hold at most {MAX_ASSETS} samples."));
+        }
+        id
+    }
+
+    fn sample_panel(&mut self, ui: &mut Ui, track: &Track, color: Color32) {
+        let i = self.track_index().unwrap_or(0);
+        let asset = track.instrument.sample.and_then(|s| self.project().asset(s)).cloned();
+        ui.horizontal(|ui| {
+            if ui.button(if asset.is_some() { "Replace sample..." } else { "Load sample..." }).clicked()
+                && let Some(id) = self.pick_sample()
+            {
+                self.doc.edit("Load sample", |p| p.tracks[i].instrument.sample = Some(id));
+            }
+            if let Some(a) = &asset {
+                ui.label(RichText::new(&a.name).strong());
+                match &a.data {
+                    Some(d) => {
+                        ui.label(
+                            RichText::new(format!("{:.2} s, {} Hz", d.frames.len() as f32 / d.rate as f32, d.rate))
+                                .color(DIM),
+                        );
+                    }
+                    None => {
+                        ui.label(RichText::new("File missing. Use Replace to relink it.").color(BAD));
+                    }
+                }
+                if ui.button("Play").clicked() {
+                    let root = track.instrument.params[sampler::ROOT] as u8;
+                    self.audio.note(i, root, self.view.velocity);
+                }
+            }
+        });
+        let Some(d) = asset.and_then(|a| a.data) else { return };
+        let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), 72.0), Sense::click_and_drag());
+        let p = ui.painter();
+        p.rect_filled(rect, 3.0, WELL);
+        let cols = rect.width() as usize;
+        let n = d.frames.len();
+        for c in 0..cols {
+            let (a, b) = (c * n / cols, ((c + 1) * n / cols).min(n));
+            // Long files are thinned; this is only a picture.
+            let step = ((b - a) / 48).max(1);
+            let top = d.frames[a..b].iter().step_by(step).fold(0.0f32, |m, f| m.max(f[0].abs().max(f[1].abs())));
+            let x = rect.left() + c as f32;
+            let h = top.min(1.0) * rect.height() * 0.48;
+            p.vline(x, rect.center().y - h..=rect.center().y + h, Stroke::new(1.0, color.gamma_multiply(0.8)));
+        }
+        let par = &track.instrument.params;
+        let x_of = |v: f32| rect.left() + v * rect.width();
+        let shade = Color32::from_black_alpha(150);
+        p.rect_filled(Rect::from_x_y_ranges(rect.left()..=x_of(par[sampler::START]), rect.y_range()), 0.0, shade);
+        p.rect_filled(Rect::from_x_y_ranges(x_of(par[sampler::END])..=rect.right(), rect.y_range()), 0.0, shade);
+        let mut marks = vec![(sampler::START, GOOD), (sampler::END, BAD)];
+        if par[sampler::LOOP] >= 0.5 {
+            marks.push((sampler::LOOP_START, ACCENT));
+        }
+        for (m, c) in &marks {
+            p.vline(x_of(par[*m]), rect.y_range(), Stroke::new(2.0, *c));
+        }
+        // Drag whichever marker was nearest when the drag began.
+        if let Some(pos) = r.interact_pointer_pos() {
+            let v = ((pos.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
+            if r.drag_started() {
+                let near =
+                    marks.iter().min_by(|a, b| (par[a.0] - v).abs().total_cmp(&(par[b.0] - v).abs())).map(|m| m.0);
+                ui.data_mut(|d| d.insert_temp(r.id, near.unwrap_or(0)));
+            }
+            if r.dragged()
+                && let Some(m) = ui.data(|d| d.get_temp::<usize>(r.id))
+            {
+                self.doc.drag(40 + m as u64, SAMPLER[m].name, |p| p.tracks[i].instrument.set_param(m as u16, v));
+            }
+        }
+        r.on_hover_text("Drag the markers: green start, red end, amber loop start");
+        ui.add_space(4.0);
+    }
+
+    fn channel_effects(p: &mut Project, c: ChannelId) -> Option<&mut Vec<Effect>> {
+        match c {
+            ChannelId::Track(i) => p.tracks.get_mut(i as usize).map(|t| &mut t.effects),
+            ChannelId::Return(i) => p.returns.get_mut(i as usize).map(|b| &mut b.effects),
+            ChannelId::Master => Some(&mut p.master.effects),
+        }
+    }
+    /// Reorder or remove inserts, keeping locks and automation attached.
+    fn move_effect(&mut self, label: &str, c: ChannelId, from: usize, to: Option<usize>) {
+        self.doc.edit(label, |p| {
+            let Some(fx) = Self::channel_effects(p, c) else { return };
+            let mut order: Vec<usize> = (0..fx.len()).collect();
+            let e = order.remove(from);
+            if let Some(t) = to {
+                order.insert(t, e);
+            }
+            *fx = order.iter().map(|i| fx[*i].clone()).collect();
+            if let ChannelId::Track(i) = c {
+                let map: Vec<Option<u8>> =
+                    (0..=order.len()).map(|old| order.iter().position(|o| *o == old).map(|n| n as u8)).collect();
+                p.tracks[i as usize].remap_fx(&map);
+            }
+        });
+    }
+
+    /// Insert chain of any channel.
+    pub fn effects(&mut self, ui: &mut Ui, c: ChannelId, fx: &[Effect], color: Color32) {
+        Flow::show(ui, |ui, flow| {
+            for (s, e) in fx.iter().enumerate() {
+                flow.item(ui, |ui| {
+                    Frame::new()
+                        .fill(Color32::from_rgb(33, 36, 43))
+                        .stroke(Stroke::new(1.0, if e.bypass { LINE } else { color.gamma_multiply(0.6) }))
+                        .corner_radius(5.0)
+                        .inner_margin(Margin::symmetric(8, 5))
+                        .show(ui, |ui| {
+                            ui.vertical(|ui| {
+                                ui.horizontal(|ui| {
+                                    if lamp(ui, "On", !e.bypass, GOOD, "Effect on, or bypassed").clicked() {
+                                        self.doc.edit("Bypass", |p| {
+                                            if let Some(f) = Self::channel_effects(p, c) {
+                                                f[s].bypass ^= true;
+                                            }
+                                        });
+                                    }
+                                    ui.label(RichText::new(e.kind.name()).strong());
+                                    if s > 0 && ui.small_button("<").on_hover_text("Move earlier").clicked() {
+                                        self.move_effect("Reorder effects", c, s, Some(s - 1));
+                                    }
+                                    if s + 1 < fx.len() && ui.small_button(">").on_hover_text("Move later").clicked() {
+                                        self.move_effect("Reorder effects", c, s, Some(s + 1));
+                                    }
+                                    if ui.small_button("x").on_hover_text("Remove").clicked() {
+                                        self.move_effect("Remove effect", c, s, None);
+                                    }
+                                });
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 2.0;
+                                    for i in 0..e.kind.specs().len() {
+                                        self.effect_param(ui, c, s, i, e, color);
+                                    }
+                                });
+                            });
+                        });
+                });
+            }
+            if fx.len() < MAX_INSERTS {
+                flow.item(ui, |ui| {
+                    ui.menu_button("+ Effect", |ui| {
+                        for k in EffectKind::ALL {
+                            if ui.button(k.name()).clicked() {
+                                self.doc.edit("Add effect", |p| {
+                                    let e = Effect::new(SlotId(p.fresh()), k);
+                                    if let Some(f) = Self::channel_effects(p, c) {
+                                        f.push(e);
+                                    }
+                                });
+                                ui.close();
+                            }
+                        }
+                    });
+                });
+            }
+        });
+    }
+
+    fn effect_param(&mut self, ui: &mut Ui, c: ChannelId, s: usize, i: usize, e: &Effect, color: Color32) {
+        // Only tracks have notes and automation, so only they can hold locks.
+        if matches!(c, ChannelId::Track(n) if Some(n as usize) == self.track_index()) {
+            self.track_param(ui, Target::Fx { slot: s as u8, param: i as u8 }, color);
+            return;
+        }
+        let spec = &e.kind.specs()[i];
+        let mark = KnobMark::default();
+        let r = if spec.curve == Curve::Stepped && !spec.labels.is_empty() {
+            choice(ui, spec, e.params[i], mark)
+        } else {
+            knob(ui, spec, e.params[i], color, mark)
+        };
+        if let Some(v) = r.changed {
+            self.doc.drag(hash64(&[e.id.0, i as u64]) | 1 << 63, spec.name, |p| {
+                if let Some(f) = Self::channel_effects(p, c) {
+                    f[s].params[i] = v;
+                }
+            });
+        }
+    }
+}

@@ -1,1 +1,37 @@
-//! pf-ui
+//! The desktop interface.
+mod actions;
+mod app;
+mod audio;
+mod doc;
+mod editor;
+mod mixer;
+mod prefs;
+mod settings;
+mod sound;
+mod steps;
+mod theme;
+mod tracks;
+mod transport;
+mod widgets;
+
+pub use app::App;
+
+pub const NAME: &str = "Pulsefern";
+
+/// Open the main window and run until it is closed.
+pub fn run(open: Option<std::path::PathBuf>) -> Result<(), String> {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title(NAME)
+            .with_app_id("pulsefern")
+            .with_inner_size([1440.0, 900.0])
+            .with_min_inner_size([980.0, 620.0]),
+        persist_window: true,
+        ..Default::default()
+    };
+    eframe::run_native(NAME, options, Box::new(|cc| Ok(Box::new(App::new(&cc.egui_ctx, open)))))
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod ui_tests;

@@ -12,3 +12,4 @@ workspace = true
 
 [dependencies]
 pf-ui.workspace = true
+pf-rtcheck.workspace = true
