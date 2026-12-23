@@ -1,0 +1,20 @@
+[package]
+name = "pf-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pf-model.workspace = true
+pf-engine.workspace = true
+pf-audio-io.workspace = true
+pf-project.workspace = true
+eframe.workspace = true
+egui.workspace = true
+rfd.workspace = true
