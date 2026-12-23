@@ -1,0 +1,1100 @@
+{
+  "schema": 1,
+  "name": "Fixture: reference",
+  "notes": "Eight bars at 120 BPM: kick, clap, hat, bass, pad, sampled block and pluck; no master processing (fixture version 1)",
+  "genre": "",
+  "tempo": 120000,
+  "sig": {
+    "num": 4,
+    "den": 4
+  },
+  "swing": {
+    "permille": 500,
+    "unit": "Sixteenth"
+  },
+  "key": {
+    "root": 0,
+    "scale": "Minor"
+  },
+  "seed": 42,
+  "vary_chance": true,
+  "tracks": [
+    {
+      "id": 5,
+      "name": "Kick",
+      "color": [
+        255,
+        107,
+        74
+      ],
+      "instrument": {
+        "kind": "Drum",
+        "preset": "Reference kick",
+        "lanes": [
+          {
+            "name": "Kick",
+            "model": "Kick",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.35,
+              "drive": 0.0,
+              "level": 0.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          }
+        ]
+      },
+      "patterns": [
+        {
+          "id": 6,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 7,
+              "start": 0,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 8,
+              "start": 960,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 9,
+              "start": 1920,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 10,
+              "start": 2880,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [],
+      "strip": [
+        -8.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 11,
+      "name": "Clap",
+      "color": [
+        255,
+        184,
+        46
+      ],
+      "instrument": {
+        "kind": "Drum",
+        "preset": "Reference clap",
+        "lanes": [
+          {
+            "name": "Clap",
+            "model": "Clap",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.2,
+              "drive": 0.0,
+              "level": 0.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          }
+        ]
+      },
+      "patterns": [
+        {
+          "id": 12,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 13,
+              "start": 960,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 14,
+              "start": 2880,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [],
+      "strip": [
+        -12.0,
+        0.0,
+        0.2,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 15,
+      "name": "Closed hat",
+      "color": [
+        122,
+        214,
+        92
+      ],
+      "instrument": {
+        "kind": "Drum",
+        "preset": "Reference hat",
+        "lanes": [
+          {
+            "name": "Closed hat",
+            "model": "ClosedHat",
+            "choke": 1,
+            "sample": null,
+            "params": {
+              "decay": 0.05,
+              "drive": 0.0,
+              "level": 0.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          }
+        ]
+      },
+      "patterns": [
+        {
+          "id": 16,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 17,
+              "start": 240,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 18,
+              "start": 720,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 19,
+              "start": 1200,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 20,
+              "start": 1680,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 21,
+              "start": 2160,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 22,
+              "start": 2640,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 23,
+              "start": 3120,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 24,
+              "start": 3600,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [],
+      "strip": [
+        -18.0,
+        0.2,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 25,
+      "name": "Bass",
+      "color": [
+        48,
+        205,
+        183
+      ],
+      "instrument": {
+        "kind": "Bass",
+        "preset": "Reference bass",
+        "params": {
+          "a_attack": 0.003,
+          "a_decay": 0.3,
+          "a_release": 0.08,
+          "a_sustain": 0.7,
+          "accent": 0.5,
+          "cutoff": 500.0,
+          "f_attack": 0.003,
+          "f_decay": 0.25,
+          "f_release": 0.2,
+          "f_sustain": 0.2,
+          "filter_drive": 0.1,
+          "filter_env": 0.5,
+          "filter_type": 0.0,
+          "glide": 0.06,
+          "key_track": 0.3,
+          "level": -6.0,
+          "lfo_depth": 0.0,
+          "lfo_dest": 0.0,
+          "lfo_div": 5.0,
+          "lfo_rate": 2.0,
+          "lfo_retrig": 0.0,
+          "lfo_sync": 0.0,
+          "lfo_wave": 0.0,
+          "noise": 0.0,
+          "osc1_wave": 0.0,
+          "osc2_fine": 7.0,
+          "osc2_semi": 0.0,
+          "osc2_wave": 0.0,
+          "osc_mix": 0.0,
+          "pulse_width": 0.5,
+          "pwm": 0.0,
+          "resonance": 0.3,
+          "spread": 0.3,
+          "sub": 0.3,
+          "tune": 0.0,
+          "unison": 1.0,
+          "velocity": 0.5,
+          "width": 0.0
+        }
+      },
+      "patterns": [
+        {
+          "id": 26,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 27,
+              "start": 0,
+              "len": 240,
+              "pitch": 36,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 28,
+              "start": 1200,
+              "len": 240,
+              "pitch": 43,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 29,
+              "start": 1920,
+              "len": 240,
+              "pitch": 48,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 30,
+              "start": 3120,
+              "len": 240,
+              "pitch": 43,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [],
+      "strip": [
+        -9.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 31,
+      "name": "Pad",
+      "color": [
+        74,
+        163,
+        255
+      ],
+      "instrument": {
+        "kind": "Poly",
+        "preset": "Reference pad",
+        "params": {
+          "a_attack": 0.12,
+          "a_decay": 0.3,
+          "a_release": 0.6,
+          "a_sustain": 0.8,
+          "accent": 0.5,
+          "cutoff": 1400.0,
+          "f_attack": 0.003,
+          "f_decay": 0.25,
+          "f_release": 0.2,
+          "f_sustain": 0.2,
+          "filter_drive": 0.1,
+          "filter_env": 0.4,
+          "filter_type": 0.0,
+          "glide": 0.06,
+          "key_track": 0.3,
+          "level": -6.0,
+          "lfo_depth": 0.0,
+          "lfo_dest": 0.0,
+          "lfo_div": 5.0,
+          "lfo_rate": 2.0,
+          "lfo_retrig": 0.0,
+          "lfo_sync": 0.0,
+          "lfo_wave": 0.0,
+          "noise": 0.0,
+          "osc1_wave": 0.0,
+          "osc2_fine": 7.0,
+          "osc2_semi": 0.0,
+          "osc2_wave": 0.0,
+          "osc_mix": 0.3,
+          "pulse_width": 0.5,
+          "pwm": 0.0,
+          "resonance": 0.2,
+          "spread": 0.3,
+          "sub": 0.0,
+          "tune": 0.0,
+          "unison": 1.0,
+          "velocity": 0.5,
+          "width": 0.6
+        }
+      },
+      "patterns": [
+        {
+          "id": 32,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 33,
+              "start": 0,
+              "len": 3840,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 34,
+              "start": 0,
+              "len": 3840,
+              "pitch": 63,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 35,
+              "start": 0,
+              "len": 3840,
+              "pitch": 67,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [
+        {
+          "id": 36,
+          "kind": "Chorus",
+          "bypass": false,
+          "params": {
+            "delay": 0.012,
+            "depth": 0.4,
+            "mix": 0.35,
+            "rate": 0.6
+          }
+        }
+      ],
+      "strip": [
+        -15.0,
+        0.0,
+        0.3,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 38,
+      "name": "Block",
+      "color": [
+        146,
+        122,
+        255
+      ],
+      "instrument": {
+        "kind": "Sampler",
+        "preset": "Wooden block",
+        "params": {
+          "attack": 0.001,
+          "cutoff": 18000.0,
+          "decay": 0.3,
+          "end": 1.0,
+          "filter_type": 1.0,
+          "gain": 0.0,
+          "loop": 0.0,
+          "loop_fade": 0.01,
+          "loop_start": 0.0,
+          "mode": 0.0,
+          "offset": 0.0,
+          "pan": 0.0,
+          "poly": 1.0,
+          "release": 0.05,
+          "resonance": 0.0,
+          "reverse": 0.0,
+          "root": 60.0,
+          "start": 0.0,
+          "sustain": 1.0,
+          "tune": 0.0,
+          "velocity": 0.7
+        },
+        "sample": 37
+      },
+      "patterns": [
+        {
+          "id": 39,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 40,
+              "start": 720,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 41,
+              "start": 1440,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 42,
+              "start": 2640,
+              "len": 240,
+              "pitch": 67,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 43,
+              "start": 3360,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [],
+      "strip": [
+        -12.0,
+        -0.3,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 44,
+      "name": "Pluck",
+      "color": [
+        234,
+        104,
+        204
+      ],
+      "instrument": {
+        "kind": "Poly",
+        "preset": "Reference pluck",
+        "params": {
+          "a_attack": 0.003,
+          "a_decay": 0.18,
+          "a_release": 0.15,
+          "a_sustain": 0.0,
+          "accent": 0.5,
+          "cutoff": 1800.0,
+          "f_attack": 0.003,
+          "f_decay": 0.12,
+          "f_release": 0.2,
+          "f_sustain": 0.2,
+          "filter_drive": 0.1,
+          "filter_env": 0.4,
+          "filter_type": 0.0,
+          "glide": 0.06,
+          "key_track": 0.3,
+          "level": -6.0,
+          "lfo_depth": 0.0,
+          "lfo_dest": 0.0,
+          "lfo_div": 5.0,
+          "lfo_rate": 2.0,
+          "lfo_retrig": 0.0,
+          "lfo_sync": 0.0,
+          "lfo_wave": 0.0,
+          "noise": 0.0,
+          "osc1_wave": 1.0,
+          "osc2_fine": 7.0,
+          "osc2_semi": 0.0,
+          "osc2_wave": 0.0,
+          "osc_mix": 0.3,
+          "pulse_width": 0.5,
+          "pwm": 0.0,
+          "resonance": 0.2,
+          "spread": 0.3,
+          "sub": 0.0,
+          "tune": 0.0,
+          "unison": 1.0,
+          "velocity": 0.5,
+          "width": 0.3
+        }
+      },
+      "patterns": [
+        {
+          "id": 45,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 46,
+              "start": 0,
+              "len": 240,
+              "pitch": 72,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 47,
+              "start": 720,
+              "len": 240,
+              "pitch": 75,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 48,
+              "start": 1440,
+              "len": 240,
+              "pitch": 79,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 49,
+              "start": 1920,
+              "len": 240,
+              "pitch": 77,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 50,
+              "start": 2400,
+              "len": 240,
+              "pitch": 75,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 51,
+              "start": 3360,
+              "len": 240,
+              "pitch": 70,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [],
+      "strip": [
+        -14.0,
+        0.25,
+        0.0,
+        0.3,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    }
+  ],
+  "returns": [
+    {
+      "name": "A Reverb",
+      "effects": [
+        {
+          "id": 1,
+          "kind": "Reverb",
+          "bypass": false,
+          "params": {
+            "damp": 5500.0,
+            "decay": 2.2,
+            "low_cut": 160.0,
+            "mix": 1.0,
+            "pre_delay": 0.012,
+            "size": 0.6
+          }
+        }
+      ],
+      "strip": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ]
+    },
+    {
+      "name": "B Delay",
+      "effects": [
+        {
+          "id": 2,
+          "kind": "Delay",
+          "bypass": false,
+          "params": {
+            "div": 7.0,
+            "feedback": 0.4,
+            "mix": 1.0,
+            "ping_pong": 1.0,
+            "tone": 4500.0
+          }
+        }
+      ],
+      "strip": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ]
+    }
+  ],
+  "master": {
+    "name": "Master",
+    "effects": [],
+    "strip": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1000.0,
+      0.0
+    ]
+  },
+  "scenes": [
+    {
+      "id": 4,
+      "name": "Scene 1",
+      "slots": {
+        "5": 6,
+        "11": 12,
+        "15": 16,
+        "25": 26,
+        "31": 32,
+        "38": 39,
+        "44": 45
+      }
+    }
+  ],
+  "song": [
+    {
+      "id": 52,
+      "scene": 4,
+      "kind": "Main",
+      "bars": 8,
+      "repeats": 1
+    }
+  ],
+  "tempo_marks": [],
+  "assets": [
+    {
+      "id": 37,
+      "name": "Wooden block",
+      "source": "Synthesised by render_cli make-fixtures",
+      "hash": "a89310d26b0d8b95db08f09e46a1c5d49c4ebd1ca6971b4fde2a23c76db7c600"
+    }
+  ],
+  "next_id": 53
+}

@@ -1,0 +1,3024 @@
+{
+  "schema": 1,
+  "name": "Fixture: full-load",
+  "notes": "Eight busy tracks with inserts, two sends and a master limiter, for real-time load (fixture version 1)",
+  "genre": "",
+  "tempo": 120000,
+  "sig": {
+    "num": 4,
+    "den": 4
+  },
+  "swing": {
+    "permille": 500,
+    "unit": "Sixteenth"
+  },
+  "key": {
+    "root": 0,
+    "scale": "Minor"
+  },
+  "seed": 42,
+  "vary_chance": true,
+  "tracks": [
+    {
+      "id": 5,
+      "name": "Kit",
+      "color": [
+        255,
+        107,
+        74
+      ],
+      "instrument": {
+        "kind": "Drum",
+        "preset": "Init",
+        "lanes": [
+          {
+            "name": "Kick",
+            "model": "Kick",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.42,
+              "drive": 0.0,
+              "level": 0.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.35,
+              "sweep": 0.55,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Snare",
+            "model": "Snare",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.2,
+              "drive": 0.0,
+              "level": -3.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Clap",
+            "model": "Clap",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.22,
+              "drive": 0.0,
+              "level": -4.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Closed hat",
+            "model": "ClosedHat",
+            "choke": 1,
+            "sample": null,
+            "params": {
+              "decay": 0.05,
+              "drive": 0.0,
+              "level": -9.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Open hat",
+            "model": "OpenHat",
+            "choke": 1,
+            "sample": null,
+            "params": {
+              "decay": 0.35,
+              "drive": 0.0,
+              "level": -10.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Rimshot",
+            "model": "Rim",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.05,
+              "drive": 0.0,
+              "level": -6.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Low tom",
+            "model": "Tom",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.35,
+              "drive": 0.0,
+              "level": -5.0,
+              "pan": -0.25,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": -5.0
+            }
+          },
+          {
+            "name": "High tom",
+            "model": "Tom",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.25,
+              "drive": 0.0,
+              "level": -5.0,
+              "pan": 0.25,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 4.0
+            }
+          },
+          {
+            "name": "Cymbal",
+            "model": "Cymbal",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 1.6,
+              "drive": 0.0,
+              "level": -11.0,
+              "pan": 0.15,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Cowbell",
+            "model": "Cowbell",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.18,
+              "drive": 0.0,
+              "level": -10.0,
+              "pan": -0.15,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Shaker",
+            "model": "Shaker",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.08,
+              "drive": 0.0,
+              "level": -11.0,
+              "pan": 0.3,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Zap",
+            "model": "Zap",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.15,
+              "drive": 0.0,
+              "level": -9.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          }
+        ]
+      },
+      "patterns": [
+        {
+          "id": 6,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 7,
+              "start": 0,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 8,
+              "start": 0,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 9,
+              "start": 0,
+              "len": 240,
+              "pitch": 8,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 10,
+              "start": 240,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 11,
+              "start": 480,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 12,
+              "start": 480,
+              "len": 240,
+              "pitch": 4,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 13,
+              "start": 720,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 14,
+              "start": 960,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 15,
+              "start": 960,
+              "len": 240,
+              "pitch": 1,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 16,
+              "start": 960,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 17,
+              "start": 1200,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 18,
+              "start": 1440,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 19,
+              "start": 1440,
+              "len": 240,
+              "pitch": 4,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 20,
+              "start": 1680,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 21,
+              "start": 1920,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 22,
+              "start": 1920,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 23,
+              "start": 2160,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 24,
+              "start": 2400,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 25,
+              "start": 2400,
+              "len": 240,
+              "pitch": 4,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 26,
+              "start": 2640,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 27,
+              "start": 2880,
+              "len": 240,
+              "pitch": 0,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 28,
+              "start": 2880,
+              "len": 240,
+              "pitch": 1,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 29,
+              "start": 2880,
+              "len": 240,
+              "pitch": 2,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 30,
+              "start": 2880,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 31,
+              "start": 3120,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 32,
+              "start": 3360,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 33,
+              "start": 3360,
+              "len": 240,
+              "pitch": 4,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 34,
+              "start": 3600,
+              "len": 240,
+              "pitch": 3,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [
+        {
+          "id": 35,
+          "kind": "Compressor",
+          "bypass": false,
+          "params": {
+            "attack": 0.01,
+            "makeup": 3.0,
+            "mix": 1.0,
+            "ratio": 4.0,
+            "release": 0.12,
+            "threshold": -20.0
+          }
+        },
+        {
+          "id": 36,
+          "kind": "Eq",
+          "bypass": false,
+          "params": {
+            "high": 1.5,
+            "high_freq": 6000.0,
+            "low": 2.0,
+            "low_freq": 120.0,
+            "mid": 0.0,
+            "mid_freq": 1000.0
+          }
+        }
+      ],
+      "strip": [
+        -8.0,
+        0.0,
+        0.1,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 37,
+      "name": "Bass",
+      "color": [
+        255,
+        184,
+        46
+      ],
+      "instrument": {
+        "kind": "Bass",
+        "preset": "Load bass",
+        "params": {
+          "a_attack": 0.003,
+          "a_decay": 0.3,
+          "a_release": 0.15,
+          "a_sustain": 0.7,
+          "accent": 0.5,
+          "cutoff": 600.0,
+          "f_attack": 0.003,
+          "f_decay": 0.25,
+          "f_release": 0.2,
+          "f_sustain": 0.2,
+          "filter_drive": 0.4,
+          "filter_env": 0.4,
+          "filter_type": 0.0,
+          "glide": 0.06,
+          "key_track": 0.3,
+          "level": -6.0,
+          "lfo_depth": 0.0,
+          "lfo_dest": 0.0,
+          "lfo_div": 5.0,
+          "lfo_rate": 2.0,
+          "lfo_retrig": 0.0,
+          "lfo_sync": 0.0,
+          "lfo_wave": 0.0,
+          "noise": 0.0,
+          "osc1_wave": 0.0,
+          "osc2_fine": 7.0,
+          "osc2_semi": 0.0,
+          "osc2_wave": 0.0,
+          "osc_mix": 0.0,
+          "pulse_width": 0.5,
+          "pwm": 0.0,
+          "resonance": 0.6,
+          "spread": 0.3,
+          "sub": 0.0,
+          "tune": 0.0,
+          "unison": 1.0,
+          "velocity": 0.5,
+          "width": 0.0
+        }
+      },
+      "patterns": [
+        {
+          "id": 38,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 39,
+              "start": 0,
+              "len": 240,
+              "pitch": 36,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 300.0
+                }
+              ]
+            },
+            {
+              "id": 40,
+              "start": 240,
+              "len": 240,
+              "pitch": 36,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 420.0
+                }
+              ]
+            },
+            {
+              "id": 41,
+              "start": 480,
+              "len": 240,
+              "pitch": 48,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 540.0
+                }
+              ]
+            },
+            {
+              "id": 42,
+              "start": 720,
+              "len": 240,
+              "pitch": 43,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": true,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 660.0
+                }
+              ]
+            },
+            {
+              "id": 43,
+              "start": 960,
+              "len": 240,
+              "pitch": 39,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 780.0
+                }
+              ]
+            },
+            {
+              "id": 44,
+              "start": 1200,
+              "len": 240,
+              "pitch": 36,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 900.0
+                }
+              ]
+            },
+            {
+              "id": 45,
+              "start": 1440,
+              "len": 240,
+              "pitch": 36,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 1020.0
+                }
+              ]
+            },
+            {
+              "id": 46,
+              "start": 1680,
+              "len": 240,
+              "pitch": 48,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": true,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 1140.0
+                }
+              ]
+            },
+            {
+              "id": 47,
+              "start": 1920,
+              "len": 240,
+              "pitch": 43,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 1260.0
+                }
+              ]
+            },
+            {
+              "id": 48,
+              "start": 2160,
+              "len": 240,
+              "pitch": 39,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 1380.0
+                }
+              ]
+            },
+            {
+              "id": 49,
+              "start": 2400,
+              "len": 240,
+              "pitch": 36,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 1500.0
+                }
+              ]
+            },
+            {
+              "id": 50,
+              "start": 2640,
+              "len": 240,
+              "pitch": 36,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": true,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 1620.0
+                }
+              ]
+            },
+            {
+              "id": 51,
+              "start": 2880,
+              "len": 240,
+              "pitch": 48,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 1740.0
+                }
+              ]
+            },
+            {
+              "id": 52,
+              "start": 3120,
+              "len": 240,
+              "pitch": 43,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 1860.0
+                }
+              ]
+            },
+            {
+              "id": 53,
+              "start": 3360,
+              "len": 240,
+              "pitch": 39,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 1980.0
+                }
+              ]
+            },
+            {
+              "id": 54,
+              "start": 3600,
+              "len": 240,
+              "pitch": 36,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": true,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": [
+                {
+                  "target": {
+                    "Inst": 13
+                  },
+                  "value": 2100.0
+                }
+              ]
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [
+        {
+          "id": 55,
+          "kind": "Distortion",
+          "bypass": false,
+          "params": {
+            "drive": 10.0,
+            "mix": 1.0,
+            "output": -6.0,
+            "shape": 0.0,
+            "tone": 9000.0
+          }
+        },
+        {
+          "id": 56,
+          "kind": "Compressor",
+          "bypass": false,
+          "params": {
+            "attack": 0.01,
+            "makeup": 0.0,
+            "mix": 1.0,
+            "ratio": 4.0,
+            "release": 0.12,
+            "threshold": -18.0
+          }
+        }
+      ],
+      "strip": [
+        -12.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 57,
+      "name": "Pad",
+      "color": [
+        122,
+        214,
+        92
+      ],
+      "instrument": {
+        "kind": "Poly",
+        "preset": "Load pad",
+        "params": {
+          "a_attack": 0.05,
+          "a_decay": 0.3,
+          "a_release": 0.4,
+          "a_sustain": 0.9,
+          "accent": 0.5,
+          "cutoff": 2500.0,
+          "f_attack": 0.003,
+          "f_decay": 0.25,
+          "f_release": 0.2,
+          "f_sustain": 0.2,
+          "filter_drive": 0.1,
+          "filter_env": 0.4,
+          "filter_type": 0.0,
+          "glide": 0.06,
+          "key_track": 0.3,
+          "level": -6.0,
+          "lfo_depth": 0.2,
+          "lfo_dest": 0.0,
+          "lfo_div": 5.0,
+          "lfo_rate": 2.0,
+          "lfo_retrig": 0.0,
+          "lfo_sync": 0.0,
+          "lfo_wave": 0.0,
+          "noise": 0.0,
+          "osc1_wave": 0.0,
+          "osc2_fine": 7.0,
+          "osc2_semi": 0.0,
+          "osc2_wave": 0.0,
+          "osc_mix": 0.3,
+          "pulse_width": 0.5,
+          "pwm": 0.0,
+          "resonance": 0.2,
+          "spread": 0.3,
+          "sub": 0.0,
+          "tune": 0.0,
+          "unison": 3.0,
+          "velocity": 0.5,
+          "width": 0.3
+        }
+      },
+      "patterns": [
+        {
+          "id": 58,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 59,
+              "start": 0,
+              "len": 3840,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 60,
+              "start": 0,
+              "len": 3840,
+              "pitch": 63,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 61,
+              "start": 0,
+              "len": 3840,
+              "pitch": 67,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 62,
+              "start": 0,
+              "len": 3840,
+              "pitch": 70,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": [
+            {
+              "target": {
+                "Inst": 13
+              },
+              "points": [
+                {
+                  "tick": 0,
+                  "value": 600.0
+                },
+                {
+                  "tick": 3839,
+                  "value": 4000.0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "id": 63,
+          "kind": "Chorus",
+          "bypass": false,
+          "params": {
+            "delay": 0.012,
+            "depth": 0.4,
+            "mix": 0.4,
+            "rate": 0.6
+          }
+        },
+        {
+          "id": 64,
+          "kind": "Eq",
+          "bypass": false,
+          "params": {
+            "high": 0.0,
+            "high_freq": 6000.0,
+            "low": -3.0,
+            "low_freq": 120.0,
+            "mid": 0.0,
+            "mid_freq": 1000.0
+          }
+        }
+      ],
+      "strip": [
+        -16.0,
+        0.0,
+        0.4,
+        0.1,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 65,
+      "name": "Keys",
+      "color": [
+        48,
+        205,
+        183
+      ],
+      "instrument": {
+        "kind": "Poly",
+        "preset": "Load keys",
+        "params": {
+          "a_attack": 0.003,
+          "a_decay": 0.3,
+          "a_release": 0.15,
+          "a_sustain": 0.8,
+          "accent": 0.5,
+          "cutoff": 2500.0,
+          "f_attack": 0.003,
+          "f_decay": 0.25,
+          "f_release": 0.2,
+          "f_sustain": 0.2,
+          "filter_drive": 0.1,
+          "filter_env": 0.4,
+          "filter_type": 0.0,
+          "glide": 0.06,
+          "key_track": 0.3,
+          "level": -6.0,
+          "lfo_depth": 0.0,
+          "lfo_dest": 0.0,
+          "lfo_div": 5.0,
+          "lfo_rate": 2.0,
+          "lfo_retrig": 0.0,
+          "lfo_sync": 0.0,
+          "lfo_wave": 0.0,
+          "noise": 0.0,
+          "osc1_wave": 1.0,
+          "osc2_fine": 7.0,
+          "osc2_semi": 0.0,
+          "osc2_wave": 0.0,
+          "osc_mix": 0.3,
+          "pulse_width": 0.5,
+          "pwm": 0.4,
+          "resonance": 0.2,
+          "spread": 0.3,
+          "sub": 0.0,
+          "tune": 0.0,
+          "unison": 1.0,
+          "velocity": 0.5,
+          "width": 0.3
+        }
+      },
+      "patterns": [
+        {
+          "id": 66,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 67,
+              "start": 0,
+              "len": 960,
+              "pitch": 48,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 68,
+              "start": 0,
+              "len": 960,
+              "pitch": 55,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 69,
+              "start": 0,
+              "len": 960,
+              "pitch": 63,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 70,
+              "start": 0,
+              "len": 960,
+              "pitch": 72,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 71,
+              "start": 960,
+              "len": 960,
+              "pitch": 48,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 72,
+              "start": 960,
+              "len": 960,
+              "pitch": 55,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 73,
+              "start": 960,
+              "len": 960,
+              "pitch": 63,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 74,
+              "start": 960,
+              "len": 960,
+              "pitch": 72,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 75,
+              "start": 1920,
+              "len": 960,
+              "pitch": 51,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 76,
+              "start": 1920,
+              "len": 960,
+              "pitch": 58,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 77,
+              "start": 1920,
+              "len": 960,
+              "pitch": 66,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 78,
+              "start": 1920,
+              "len": 960,
+              "pitch": 75,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 79,
+              "start": 2880,
+              "len": 960,
+              "pitch": 50,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 80,
+              "start": 2880,
+              "len": 960,
+              "pitch": 57,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 81,
+              "start": 2880,
+              "len": 960,
+              "pitch": 65,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 82,
+              "start": 2880,
+              "len": 960,
+              "pitch": 74,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [
+        {
+          "id": 83,
+          "kind": "Filter",
+          "bypass": false,
+          "params": {
+            "cutoff": 2000.0,
+            "lfo_depth": 0.3,
+            "lfo_div": 11.0,
+            "mix": 1.0,
+            "resonance": 0.2,
+            "type": 0.0
+          }
+        },
+        {
+          "id": 84,
+          "kind": "Delay",
+          "bypass": false,
+          "params": {
+            "div": 7.0,
+            "feedback": 0.4,
+            "mix": 0.3,
+            "ping_pong": 1.0,
+            "tone": 4500.0
+          }
+        }
+      ],
+      "strip": [
+        -18.0,
+        0.0,
+        0.2,
+        0.0,
+        -4.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 86,
+      "name": "Block",
+      "color": [
+        74,
+        163,
+        255
+      ],
+      "instrument": {
+        "kind": "Sampler",
+        "preset": "Wooden block",
+        "params": {
+          "attack": 0.001,
+          "cutoff": 18000.0,
+          "decay": 0.3,
+          "end": 1.0,
+          "filter_type": 1.0,
+          "gain": 0.0,
+          "loop": 0.0,
+          "loop_fade": 0.01,
+          "loop_start": 0.0,
+          "mode": 0.0,
+          "offset": 0.0,
+          "pan": 0.0,
+          "poly": 1.0,
+          "release": 0.05,
+          "resonance": 0.0,
+          "reverse": 0.0,
+          "root": 60.0,
+          "start": 0.0,
+          "sustain": 1.0,
+          "tune": 0.0,
+          "velocity": 0.7
+        },
+        "sample": 85
+      },
+      "patterns": [
+        {
+          "id": 87,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 88,
+              "start": 0,
+              "len": 240,
+              "pitch": 55,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 89,
+              "start": 480,
+              "len": 240,
+              "pitch": 65,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 90,
+              "start": 720,
+              "len": 240,
+              "pitch": 58,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 91,
+              "start": 1200,
+              "len": 240,
+              "pitch": 56,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 92,
+              "start": 1440,
+              "len": 240,
+              "pitch": 61,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 93,
+              "start": 1920,
+              "len": 240,
+              "pitch": 59,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 94,
+              "start": 2160,
+              "len": 240,
+              "pitch": 64,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 95,
+              "start": 2640,
+              "len": 240,
+              "pitch": 62,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 96,
+              "start": 2880,
+              "len": 240,
+              "pitch": 55,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 97,
+              "start": 3360,
+              "len": 240,
+              "pitch": 65,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 98,
+              "start": 3600,
+              "len": 240,
+              "pitch": 58,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [
+        {
+          "id": 99,
+          "kind": "Filter",
+          "bypass": false,
+          "params": {
+            "cutoff": 6000.0,
+            "lfo_depth": 0.0,
+            "lfo_div": 11.0,
+            "mix": 1.0,
+            "resonance": 0.2,
+            "type": 0.0
+          }
+        }
+      ],
+      "strip": [
+        -14.0,
+        -0.4,
+        0.0,
+        0.3,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 101,
+      "name": "Drone",
+      "color": [
+        146,
+        122,
+        255
+      ],
+      "instrument": {
+        "kind": "Sampler",
+        "preset": "Drone",
+        "params": {
+          "attack": 0.05,
+          "cutoff": 3000.0,
+          "decay": 0.3,
+          "end": 1.0,
+          "filter_type": 1.0,
+          "gain": 0.0,
+          "loop": 1.0,
+          "loop_fade": 0.01,
+          "loop_start": 0.0,
+          "mode": 1.0,
+          "offset": 0.0,
+          "pan": 0.0,
+          "poly": 1.0,
+          "release": 0.2,
+          "resonance": 0.0,
+          "reverse": 0.0,
+          "root": 60.0,
+          "start": 0.0,
+          "sustain": 1.0,
+          "tune": 0.0,
+          "velocity": 0.7
+        },
+        "sample": 100
+      },
+      "patterns": [
+        {
+          "id": 102,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 103,
+              "start": 0,
+              "len": 3840,
+              "pitch": 53,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 104,
+              "start": 0,
+              "len": 3840,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 105,
+              "start": 1920,
+              "len": 1920,
+              "pitch": 65,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [
+        {
+          "id": 106,
+          "kind": "Chorus",
+          "bypass": false,
+          "params": {
+            "delay": 0.012,
+            "depth": 0.4,
+            "mix": 0.4,
+            "rate": 0.6
+          }
+        }
+      ],
+      "strip": [
+        -20.0,
+        0.0,
+        0.3,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 107,
+      "name": "Arp",
+      "color": [
+        234,
+        104,
+        204
+      ],
+      "instrument": {
+        "kind": "Poly",
+        "preset": "Load arp",
+        "params": {
+          "a_attack": 0.003,
+          "a_decay": 0.3,
+          "a_release": 0.25,
+          "a_sustain": 0.3,
+          "accent": 0.5,
+          "cutoff": 2500.0,
+          "f_attack": 0.003,
+          "f_decay": 0.25,
+          "f_release": 0.2,
+          "f_sustain": 0.2,
+          "filter_drive": 0.1,
+          "filter_env": 0.4,
+          "filter_type": 0.0,
+          "glide": 0.06,
+          "key_track": 0.3,
+          "level": -6.0,
+          "lfo_depth": 0.0,
+          "lfo_dest": 0.0,
+          "lfo_div": 5.0,
+          "lfo_rate": 2.0,
+          "lfo_retrig": 0.0,
+          "lfo_sync": 0.0,
+          "lfo_wave": 0.0,
+          "noise": 0.0,
+          "osc1_wave": 0.0,
+          "osc2_fine": 7.0,
+          "osc2_semi": 0.0,
+          "osc2_wave": 0.0,
+          "osc_mix": 0.3,
+          "pulse_width": 0.5,
+          "pwm": 0.0,
+          "resonance": 0.2,
+          "spread": 0.3,
+          "sub": 0.0,
+          "tune": 0.0,
+          "unison": 1.0,
+          "velocity": 0.5,
+          "width": 0.3
+        }
+      },
+      "patterns": [
+        {
+          "id": 108,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 109,
+              "start": 0,
+              "len": 3840,
+              "pitch": 72,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 110,
+              "start": 0,
+              "len": 3840,
+              "pitch": 75,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 111,
+              "start": 0,
+              "len": 3840,
+              "pitch": 79,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [
+        {
+          "id": 112,
+          "kind": "Delay",
+          "bypass": false,
+          "params": {
+            "div": 7.0,
+            "feedback": 0.4,
+            "mix": 0.25,
+            "ping_pong": 1.0,
+            "tone": 4500.0
+          }
+        }
+      ],
+      "strip": [
+        -20.0,
+        0.3,
+        0.0,
+        0.3,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": true,
+        "mode": "UpDown",
+        "rate": 240,
+        "octaves": 2,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    },
+    {
+      "id": 113,
+      "name": "Percussion",
+      "color": [
+        255,
+        128,
+        149
+      ],
+      "instrument": {
+        "kind": "Drum",
+        "preset": "Init",
+        "lanes": [
+          {
+            "name": "Kick",
+            "model": "Kick",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.42,
+              "drive": 0.0,
+              "level": 0.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.35,
+              "sweep": 0.55,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Snare",
+            "model": "Snare",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.2,
+              "drive": 0.0,
+              "level": -3.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Clap",
+            "model": "Clap",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.22,
+              "drive": 0.0,
+              "level": -4.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Closed hat",
+            "model": "ClosedHat",
+            "choke": 1,
+            "sample": null,
+            "params": {
+              "decay": 0.05,
+              "drive": 0.0,
+              "level": -9.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Open hat",
+            "model": "OpenHat",
+            "choke": 1,
+            "sample": null,
+            "params": {
+              "decay": 0.35,
+              "drive": 0.0,
+              "level": -10.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Rimshot",
+            "model": "Rim",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.05,
+              "drive": 0.0,
+              "level": -6.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Low tom",
+            "model": "Tom",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.35,
+              "drive": 0.0,
+              "level": -5.0,
+              "pan": -0.25,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": -5.0
+            }
+          },
+          {
+            "name": "High tom",
+            "model": "Tom",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.25,
+              "drive": 0.0,
+              "level": -5.0,
+              "pan": 0.25,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 4.0
+            }
+          },
+          {
+            "name": "Cymbal",
+            "model": "Cymbal",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 1.6,
+              "drive": 0.0,
+              "level": -11.0,
+              "pan": 0.15,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Cowbell",
+            "model": "Cowbell",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.18,
+              "drive": 0.0,
+              "level": -10.0,
+              "pan": -0.15,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Shaker",
+            "model": "Shaker",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.08,
+              "drive": 0.0,
+              "level": -11.0,
+              "pan": 0.3,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          },
+          {
+            "name": "Zap",
+            "model": "Zap",
+            "choke": 0,
+            "sample": null,
+            "params": {
+              "decay": 0.15,
+              "drive": 0.0,
+              "level": -9.0,
+              "pan": 0.0,
+              "sample_mix": 0.0,
+              "snap": 0.5,
+              "sweep": 0.5,
+              "sweep_time": 0.04,
+              "tone": 0.5,
+              "tune": 0.0
+            }
+          }
+        ]
+      },
+      "patterns": [
+        {
+          "id": 114,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 116,
+              "start": 0,
+              "len": 240,
+              "pitch": 9,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 115,
+              "start": 0,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 118,
+              "start": 240,
+              "len": 240,
+              "pitch": 5,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 117,
+              "start": 240,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 120,
+              "start": 480,
+              "len": 240,
+              "pitch": 5,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 119,
+              "start": 480,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 122,
+              "start": 720,
+              "len": 240,
+              "pitch": 9,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 121,
+              "start": 720,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 124,
+              "start": 960,
+              "len": 240,
+              "pitch": 5,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 123,
+              "start": 960,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 126,
+              "start": 1200,
+              "len": 240,
+              "pitch": 5,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 125,
+              "start": 1200,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 128,
+              "start": 1440,
+              "len": 240,
+              "pitch": 9,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 127,
+              "start": 1440,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 130,
+              "start": 1680,
+              "len": 240,
+              "pitch": 5,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 129,
+              "start": 1680,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 132,
+              "start": 1920,
+              "len": 240,
+              "pitch": 5,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 131,
+              "start": 1920,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 134,
+              "start": 2160,
+              "len": 240,
+              "pitch": 9,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 133,
+              "start": 2160,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 136,
+              "start": 2400,
+              "len": 240,
+              "pitch": 5,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 135,
+              "start": 2400,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 138,
+              "start": 2640,
+              "len": 240,
+              "pitch": 5,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 137,
+              "start": 2640,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 140,
+              "start": 2880,
+              "len": 240,
+              "pitch": 9,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 139,
+              "start": 2880,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 142,
+              "start": 3120,
+              "len": 240,
+              "pitch": 5,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 141,
+              "start": 3120,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 144,
+              "start": 3360,
+              "len": 240,
+              "pitch": 5,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 143,
+              "start": 3360,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 146,
+              "start": 3600,
+              "len": 240,
+              "pitch": 9,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 145,
+              "start": 3600,
+              "len": 240,
+              "pitch": 10,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [
+        {
+          "id": 147,
+          "kind": "Distortion",
+          "bypass": false,
+          "params": {
+            "drive": 6.0,
+            "mix": 0.5,
+            "output": -6.0,
+            "shape": 0.0,
+            "tone": 9000.0
+          }
+        }
+      ],
+      "strip": [
+        -20.0,
+        0.0,
+        0.2,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    }
+  ],
+  "returns": [
+    {
+      "name": "A Reverb",
+      "effects": [
+        {
+          "id": 1,
+          "kind": "Reverb",
+          "bypass": false,
+          "params": {
+            "damp": 5500.0,
+            "decay": 2.2,
+            "low_cut": 160.0,
+            "mix": 1.0,
+            "pre_delay": 0.012,
+            "size": 0.6
+          }
+        }
+      ],
+      "strip": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ]
+    },
+    {
+      "name": "B Delay",
+      "effects": [
+        {
+          "id": 2,
+          "kind": "Delay",
+          "bypass": false,
+          "params": {
+            "div": 7.0,
+            "feedback": 0.4,
+            "mix": 1.0,
+            "ping_pong": 1.0,
+            "tone": 4500.0
+          }
+        }
+      ],
+      "strip": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ]
+    }
+  ],
+  "master": {
+    "name": "Master",
+    "effects": [
+      {
+        "id": 3,
+        "kind": "Limiter",
+        "bypass": false,
+        "params": {
+          "ceiling": -0.3,
+          "gain": 0.0,
+          "release": 0.1
+        }
+      }
+    ],
+    "strip": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1000.0,
+      0.0
+    ]
+  },
+  "scenes": [
+    {
+      "id": 4,
+      "name": "Scene 1",
+      "slots": {
+        "5": 6,
+        "37": 38,
+        "57": 58,
+        "65": 66,
+        "86": 87,
+        "101": 102,
+        "107": 108,
+        "113": 114
+      }
+    }
+  ],
+  "song": [
+    {
+      "id": 148,
+      "scene": 4,
+      "kind": "Main",
+      "bars": 8,
+      "repeats": 1
+    }
+  ],
+  "tempo_marks": [],
+  "assets": [
+    {
+      "id": 85,
+      "name": "Wooden block",
+      "source": "Synthesised by render_cli make-fixtures",
+      "hash": "a89310d26b0d8b95db08f09e46a1c5d49c4ebd1ca6971b4fde2a23c76db7c600"
+    },
+    {
+      "id": 100,
+      "name": "Drone",
+      "source": "Synthesised by render_cli make-fixtures",
+      "hash": "58f189eca1f8aba0e979753eb698fd7134e768f4aebfd69034f38a7a443b508b"
+    }
+  ],
+  "next_id": 149
+}
