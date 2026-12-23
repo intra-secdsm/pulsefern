@@ -261,7 +261,8 @@ fn tracker_enters_notes_commands_and_note_offs() {
 #[test]
 fn views_share_one_pattern_without_loss() {
     let mut p = poly();
-    p.tracks[0].effects.push(Effect::new(SlotId(900), EffectKind::Delay));
+    let slot = SlotId(p.fresh());
+    p.tracks[0].effects.push(Effect::new(slot, EffectKind::Delay));
     let (t, pid) = (p.tracks[0].id, p.tracks[0].patterns[0].id);
     for i in 0..12u32 {
         let mut n = Note::new(i * 310 + 7, 200 + i * 90, 48 + (i * 5 % 24) as u8);
@@ -295,9 +296,31 @@ fn views_share_one_pattern_without_loss() {
     let mut want = before.clone();
     want.tracks[0].patterns[0].notes[0].vel = 0x7f;
     assert_eq!(h.state().project(), &want);
+    // Transpose another note in the piano roll and a third one's chance in the steps.
     show(&mut h, Editor::Roll);
-    show(&mut h, Editor::Steps);
+    h.state_mut().view.sel = vec![want.tracks[0].patterns[0].notes[5].id];
+    key(&mut h, Key::ArrowUp);
+    // This track stays in key, so the note moves to the next scale tone.
+    let (old, new) = (want.tracks[0].patterns[0].notes[5].pitch, pattern(&h).notes[5].pitch);
+    assert!(new > old && new <= old + 2 && want.key.contains(new), "{old} to {new}");
+    want.tracks[0].patterns[0].notes[5].pitch = new;
     assert_eq!(h.state().project(), &want);
+    show(&mut h, Editor::Steps);
+    h.state_mut().view.sel = vec![want.tracks[0].patterns[0].notes[8].id];
+    h.run_steps(2);
+    // The row reads "Chance %" and then its number.
+    let name = h.get_by_label("Chance %").rect();
+    let field = pos2(name.right() + 20.0, name.center().y);
+    drag(&mut h, &[field, field + vec2(20.0, 0.0), field + vec2(60.0, 0.0)], Modifiers::NONE);
+    let prob = pattern(&h).notes[8].prob;
+    assert!(prob > want.tracks[0].patterns[0].notes[8].prob);
+    want.tracks[0].patterns[0].notes[8].prob = prob;
+    assert_eq!(h.state().project(), &want);
+    let path = std::env::temp_dir().join(format!("pulsefern-t06-{}.pulsefern", std::process::id()));
+    pf_project::save(h.state().project(), &path).expect("save");
+    let back = pf_project::load(&path).expect("load").project;
+    std::fs::remove_file(&path).expect("clean up");
+    assert_eq!(back, want);
 }
 
 #[test]
@@ -348,6 +371,7 @@ fn every_starter_works_in_every_view() {
     let dir = std::env::temp_dir().join(format!("pulsefern-ui-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temp dir");
     let mut h = open(pf_content::demo());
+    let mut edited = vec![];
     for g in Genre::ALL {
         h.state_mut().finish(Next::Starter(Some(*g)));
         for e in [Editor::Steps, Editor::Roll, Editor::Tracker, Editor::Song] {
@@ -376,6 +400,33 @@ fn every_starter_works_in_every_view() {
             "{}: loaded and saved differ {lost:?}",
             g.name()
         );
+        let mut end = app.project().clone();
+        end.song.drain(..end.song.len() - 2);
+        for x in &mut end.song {
+            (x.bars, x.repeats) = (2, 1);
+        }
+        end.tempo_marks.clear();
+        edited.push(end);
+    }
+    // Export the ends of the edited songs, a few at a time.
+    for group in edited.chunks(4) {
+        std::thread::scope(|scope| {
+            for p in group {
+                let path = dir.join(format!("{}.wav", p.name));
+                scope.spawn(move || {
+                    let o = pf_engine::RenderOptions { tail_seconds: 0.5, ..Default::default() };
+                    let want = pf_engine::music_frames(p, &o) + 24_000;
+                    crate::export::render_to_file(p, &o, pf_project::WavFormat::Pcm24, &path, |_| true)
+                        .expect("export");
+                    let r = hound::WavReader::open(&path).expect("a WAV file");
+                    let s = r.spec();
+                    assert_eq!((s.channels, s.sample_rate, s.bits_per_sample), (2, 48_000, 24), "{}", p.name);
+                    assert_eq!(u64::from(r.duration()), want, "{}", p.name);
+                    let peak = r.into_samples::<i32>().fold(0, |a, x| a.max(x.expect("sample").abs()));
+                    assert!(peak > 1 << 18 && peak < 1 << 23, "{} peaks at {peak}", p.name);
+                });
+            }
+        });
     }
     std::fs::remove_dir_all(&dir).expect("clean up");
 }
@@ -598,5 +649,30 @@ fn new_tracks_of_every_kind_make_sound() {
         let r = pf_engine::render(&alone, &o, |_| true).expect("rendered");
         let peak = r.frames.iter().flatten().fold(0.0f32, |a, x| a.max(x.abs()));
         assert!(peak > 0.02, "{kind:?} peaks at {peak}");
+    }
+}
+
+#[test]
+fn note_properties_are_always_on_screen() {
+    let demo = pf_content::demo();
+    let tracks = [demo.tracks[0].id, demo.tracks[3].id];
+    let mut h = open(demo);
+    for size in [vec2(1440.0, 900.0), vec2(1280.0, 720.0), vec2(2560.0, 1440.0)] {
+        h.set_size(size);
+        for t in tracks {
+            h.state_mut().select_track(t);
+            for e in [Editor::Steps, Editor::Roll, Editor::Tracker] {
+                show(&mut h, e);
+                // Low windows leave the row out to make space for the notes.
+                let hint = h.query_by_label("Select notes to edit their properties.");
+                let Some(row) = hint.or_else(|| h.query_by_label("Chance %")) else {
+                    assert!(size.y < 800.0, "{size:?} {e:?}: the row is missing");
+                    continue;
+                };
+                let row = row.rect();
+                let below = h.get_by_label("Generate").rect();
+                assert!(row.bottom() <= below.top(), "{size:?} {e:?}: {row:?} is under {below:?}");
+            }
+        }
     }
 }

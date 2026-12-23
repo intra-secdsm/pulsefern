@@ -120,17 +120,20 @@ impl App {
             self.lane_choice(ui);
         });
 
-        let prop_h = 64.0;
-        let insp_h = 30.0;
         let avail = ui.available_size();
+        // In a very low window the notes matter more than the bars below them.
+        let low = avail.y < 190.0;
+        let prop_h = if low { 0.0 } else { 64.0 };
+        let insp_h = if low { 0.0 } else { 34.0 };
         let n = pat.steps;
         let cell_w = ((avail.x - HEAD - 4.0) / n as f32).clamp(17.0, 62.0);
         self.view.cell_w = cell_w;
-        let space = (avail.y - prop_h - insp_h - 44.0).max(80.0);
+        let space = (avail.y - prop_h - insp_h - 44.0).max(40.0);
         let cell_h = (space / rows.len().max(1) as f32).clamp(17.0, 40.0);
         let playhead = self.audio.track_tick(ti).filter(|_| self.playing_visible_pattern(ti));
 
-        ScrollArea::horizontal().id_salt("steps-h").auto_shrink(false).show(ui, |ui| {
+        let area = ScrollArea::horizontal().id_salt("steps-h").auto_shrink([false, true]).max_height(avail.y - insp_h);
+        area.show(ui, |ui| {
             // Bar and beat ruler.
             let (ruler, _) = ui.allocate_exact_size(vec2(HEAD + cell_w * n as f32, 16.0), Sense::hover());
             let bar = self.project().sig.bar_ticks();
@@ -148,11 +151,16 @@ impl App {
             ScrollArea::vertical().id_salt("steps-v").max_height(space).auto_shrink([false, true]).show(ui, |ui| {
                 self.grid(ui, &track, &pat, &rows, ti, (cell_w, cell_h), color, playhead);
             });
+            if low {
+                return;
+            }
             let (rect, _) = ui.allocate_exact_size(vec2(HEAD + cell_w * n as f32, prop_h), Sense::hover());
             let area = Rect::from_min_max(rect.min + vec2(HEAD, 6.0), rect.max);
             self.prop_lane(ui, &pat, &rows, area, area.left(), cell_w, color);
         });
-        self.inspector(ui);
+        if !low {
+            self.inspector(ui);
+        }
     }
 
     /// The engine may be playing another scene or pattern than the one shown.

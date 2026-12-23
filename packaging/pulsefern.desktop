@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Pulsefern
+Comment=Groovebox for electronic music
+Exec=pulsefern %f
+Terminal=false
+Categories=AudioVideo;Audio;Music;Sequencer;

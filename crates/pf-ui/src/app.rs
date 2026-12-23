@@ -165,6 +165,10 @@ fn take_exact(i: &mut InputState, s: &KeyboardShortcut) -> bool {
 
 /// Keep arrow keys for `r` while it has focus instead of moving the focus.
 pub fn own_arrows(ui: &Ui, r: &Response) {
+    // The editor on screen has the keyboard unless something else took it.
+    if ui.memory(|m| m.focused().is_none() && m.top_modal_layer().is_none()) {
+        r.request_focus();
+    }
     if r.has_focus() {
         let f = EventFilter { horizontal_arrows: true, vertical_arrows: true, ..Default::default() };
         ui.memory_mut(|m| m.set_focus_lock_filter(r.id, f));

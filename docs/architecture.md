@@ -1,0 +1,86 @@
+# Architecture
+
+```
+pulsefern (window, binary)          render_cli (headless)
+        |                                  |
+      pf-ui -- pf-gen, pf-content          |
+        |  \                               |
+        |   pf-project (files) ------------+
+   pf-audio-io (devices)                   |
+        |                                  |
+        +---------- pf-engine -------------+
+                   /    |    \
+     pf-instruments  pf-dsp  pf-sequencer
+                        \    |
+                         pf-model
+```
+
+| Crate | Purpose |
+|---|---|
+| pf-model | The project: tracks, patterns, notes, locks, scenes, song. Limits and validation. No UI, device or file code. |
+| pf-sequencer | Compiles a project into an immutable snapshot and walks it with an integer sample clock. |
+| pf-dsp | Oscillators, filters, envelopes and effects. |
+| pf-instruments | Drum machine, mono and poly synthesizer, sampler. |
+| pf-engine | Mixer graph, live synchronisation, offline renderer, telemetry. |
+| pf-audio-io | Output devices, callback statistics, silent fallback clock. |
+| pf-project | Packages, autosave, imports, WAV files. See [project-format.md](project-format.md). |
+| pf-gen | Generation and mutation. See [generation.md](generation.md). |
+| pf-content | Factory presets, synthesized samples, genre starters. |
+| pf-ui | The editor, on egui. |
+| pf-rtcheck | Counts heap use inside the audio callback. |
+
+## One project, one engine
+
+All editors read and change the same `Project`. The step editor, piano roll and tracker
+have no data of their own. Undo keeps whole snapshots; tracks and patterns are shared
+between snapshots, so a step costs little memory.
+
+The same `Engine` runs in the audio callback and in the offline renderer. It always works
+in 32-frame quanta. The device's buffer size changes neither event times nor sound, which
+test T02 checks for 127, 128, 256 and 512 frames.
+
+## Time
+
+Musical time is counted in ticks, 960 per quarter note. The sequencer converts ticks to
+samples with integer arithmetic from the last tempo change, so rounding never adds up.
+Every event carries its exact offset inside the block. Note-offs come before note-ons at
+the same sample.
+
+A parameter's value is chosen in this order: the note's lock, then automation, then the
+knob.
+
+## Threads
+
+- **Window thread.** Edits the project. After each frame, `Syncer::sync` compares it with
+  what the engine has and sends only the differences.
+- **Audio callback.** Takes commands from a bounded queue and renders. Old snapshots,
+  effects and samples go back through a second queue and are freed on the window thread.
+- **Workers.** Autosave, sample import, device scan and export.
+
+If the command queue is full, `Syncer` keeps the change and tries again on the next frame.
+Meters and positions travel through atomics and may be overwritten.
+
+## Rules in the callback
+
+No heap use, locks, file access, logging or unbounded loops. Voices, event lists and
+scratch buffers have a fixed size. When voices run out, the quietest releasing voice is
+reused with a short fade. Filters and feedback paths replace non-finite values and count
+them.
+
+`pf-rtcheck` verifies the heap rule. It is the application's global allocator and counts
+each allocation, reallocation and release inside the callback. The tests and the live
+soak require a count of zero.
+
+## Unsafe code
+
+There is one first-party `unsafe` block group: the `GlobalAlloc` implementation in
+[`pf-rtcheck`](../crates/pf-rtcheck/src/lib.rs). It forwards every call unchanged to the
+system allocator. Its bookkeeping uses a const-initialised thread-local `Cell` and an
+atomic counter, neither of which allocates. Dependencies such as cpal, winit and wgpu
+contain their own unsafe code.
+
+## Untrusted files
+
+Projects, presets, patterns and samples are treated as hostile input. Sizes, counts,
+compression ratios and names are limited before anything is allocated, and paths outside
+the package are refused. Loading never runs anything from a file.

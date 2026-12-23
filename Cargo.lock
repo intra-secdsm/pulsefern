@@ -2972,6 +2972,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui_kittest",
+ "hound",
  "image",
  "pf-audio-io",
  "pf-content",

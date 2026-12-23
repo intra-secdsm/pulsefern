@@ -1,0 +1,5 @@
+default_output via PipeWire, 48000 Hz, 128..128 frames, 600 s, 224927 callbacks
+load p50 3.5 % p95 7.0 % p99 9.0 %, max 1250 us
+missed deadlines 0, xruns 0, stream errors 0, realtime denied false
+heap operations in callback 0, dropped commands or events 0
+37324 interface frames, 0 over 33 ms, 5573 random actions

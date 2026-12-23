@@ -235,15 +235,15 @@ fn check_wav(path: &std::path::Path, frames: &[[f32; 2]]) -> Result<f32, String>
 
 const NOT_RUN: [(&str, &str); 11] = [
     ("T01", "clean build and lints: run cargo build, clippy and fmt"),
-    ("T06", "cross-view integrity: needs the editors"),
-    ("T07", "deterministic generation: tested with the generator, in pf-gen"),
+    ("T06", "cross-view integrity: see cargo test -p pf-ui"),
+    ("T07", "deterministic generation: see cargo test -p pf-gen"),
     ("T08", "DSP correctness: see cargo test -p pf-dsp and -p pf-instruments"),
     ("T09", "voice lifecycle: see cargo test -p pf-engine"),
     ("T10", "persistence: see cargo test -p pf-project"),
-    ("T11", "song workflow: needs a listener"),
-    ("T13", "device recovery: needs audio hardware"),
-    ("T14", "real-time stress: use the benchmark command and a live device"),
-    ("T15", "UI behaviour: needs the application"),
+    ("T11", "song workflow: see cargo test -p pf-ui; listening needs a person"),
+    ("T13", "device recovery: see live_recovery in pf-ui, which needs a sound card"),
+    ("T14", "real-time stress: see live_soak in pf-ui and the benchmark command"),
+    ("T15", "UI behaviour: see cargo test -p pf-ui"),
     ("T16", "extended integrations: deferred"),
 ];
 
