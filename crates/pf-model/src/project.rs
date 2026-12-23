@@ -84,13 +84,7 @@ pub struct Arp {
 
 impl Default for Arp {
     fn default() -> Self {
-        Self {
-            on: false,
-            mode: ArpMode::Up,
-            rate: STEP,
-            octaves: 1,
-            gate: 60,
-        }
+        Self { on: false, mode: ArpMode::Up, rate: STEP, octaves: 1, gate: 60 }
     }
 }
 
@@ -123,24 +117,14 @@ impl Track {
         match t {
             Target::Inst(i) => self.instrument.spec(i),
             Target::Strip(i) => STRIP.get(i as usize),
-            Target::Fx { slot, param } => self
-                .effects
-                .get(slot as usize)?
-                .kind
-                .specs()
-                .get(param as usize),
+            Target::Fx { slot, param } => self.effects.get(slot as usize)?.kind.specs().get(param as usize),
         }
     }
     pub fn base_value(&self, t: Target) -> Option<f32> {
         match t {
             Target::Inst(i) => self.instrument.param(i),
             Target::Strip(i) => self.strip.get(i as usize).copied(),
-            Target::Fx { slot, param } => self
-                .effects
-                .get(slot as usize)?
-                .params
-                .get(param as usize)
-                .copied(),
+            Target::Fx { slot, param } => self.effects.get(slot as usize)?.params.get(param as usize).copied(),
         }
     }
     pub fn set_base(&mut self, t: Target, v: f32) {
@@ -160,11 +144,7 @@ impl Track {
         };
         match t {
             Target::Inst(i) if self.instrument.is_drum() => {
-                format!(
-                    "{}: {}",
-                    self.instrument.lanes[(i / DRUM_STRIDE) as usize].name,
-                    s.name
-                )
+                format!("{}: {}", self.instrument.lanes[(i / DRUM_STRIDE) as usize].name, s.name)
             }
             Target::Fx { slot, .. } => {
                 format!("{}: {}", self.effects[slot as usize].kind.name(), s.name)
@@ -312,11 +292,7 @@ impl Project {
             vary_chance: true,
             tracks: vec![],
             returns: vec![],
-            master: Bus {
-                name: "Master".into(),
-                effects: vec![],
-                strip: defaults(STRIP),
-            },
+            master: Bus { name: "Master".into(), effects: vec![], strip: defaults(STRIP) },
             scenes: vec![],
             song: vec![],
             tempo_marks: vec![],
@@ -327,24 +303,12 @@ impl Project {
         let d = Effect::new(SlotId(p.fresh()), EffectKind::Delay).with("mix", 1.0);
         let l = Effect::new(SlotId(p.fresh()), EffectKind::Limiter);
         p.returns = vec![
-            Bus {
-                name: "A Reverb".into(),
-                effects: vec![r],
-                strip: defaults(STRIP),
-            },
-            Bus {
-                name: "B Delay".into(),
-                effects: vec![d],
-                strip: defaults(STRIP),
-            },
+            Bus { name: "A Reverb".into(), effects: vec![r], strip: defaults(STRIP) },
+            Bus { name: "B Delay".into(), effects: vec![d], strip: defaults(STRIP) },
         ];
         p.master.effects = vec![l];
         let id = SceneId(p.fresh());
-        p.scenes.push(Scene {
-            id,
-            name: "Scene 1".into(),
-            slots: BTreeMap::new(),
-        });
+        p.scenes.push(Scene { id, name: "Scene 1".into(), slots: BTreeMap::new() });
         p
     }
 
@@ -462,10 +426,7 @@ impl Project {
 
     /// How many scenes use a pattern.
     pub fn pattern_uses(&self, p: PatternId) -> usize {
-        self.scenes
-            .iter()
-            .filter(|s| s.slots.values().any(|x| *x == p))
-            .count()
+        self.scenes.iter().filter(|s| s.slots.values().any(|x| *x == p)).count()
     }
 
     /// Give one scene its own copy of the pattern it uses on a track.
@@ -479,16 +440,9 @@ impl Project {
     /// Longest pattern in a scene, rounded up to whole bars.
     pub fn scene_bars(&self, id: SceneId) -> u32 {
         let bar = self.sig.bar_ticks();
-        let longest = self
-            .scene(id)
-            .into_iter()
-            .flat_map(|s| s.slots.iter())
-            .filter_map(|(t, p)| self.track(*t)?.pattern(*p));
-        longest
-            .map(|p| p.len_ticks().div_ceil(bar))
-            .max()
-            .unwrap_or(1)
-            .max(1)
+        let longest =
+            self.scene(id).into_iter().flat_map(|s| s.slots.iter()).filter_map(|(t, p)| self.track(*t)?.pattern(*p));
+        longest.map(|p| p.len_ticks().div_ceil(bar)).max().unwrap_or(1).max(1)
     }
 
     pub fn song_bars(&self) -> u32 {
@@ -505,8 +459,7 @@ impl Project {
         if !self.tempo.is_valid() || self.tempo_marks.iter().any(|m| !m.tempo.is_valid()) {
             return err("tempo outside 40-300 BPM".into());
         }
-        if !self.sig.is_valid() || !(500..=750).contains(&self.swing.permille) || self.key.root > 11
-        {
+        if !self.sig.is_valid() || !(500..=750).contains(&self.swing.permille) || self.key.root > 11 {
             return err("invalid time signature, swing or key".into());
         }
         let limits = [
@@ -553,9 +506,7 @@ impl Project {
             if !unique(t.id.0) || t.effects.iter().any(|e| !unique(e.id.0)) {
                 return ctx("duplicate id");
             }
-            if t.instrument.lanes.len() > MAX_LANES
-                || (t.instrument.is_drum() && t.instrument.lanes.is_empty())
-            {
+            if t.instrument.lanes.len() > MAX_LANES || (t.instrument.is_drum() && t.instrument.lanes.is_empty()) {
                 return ctx("invalid drum lane count");
             }
             if t.instrument.assets().any(|a| !assets.contains(&a)) {
@@ -579,15 +530,12 @@ impl Project {
                 }
                 if p.notes.len() > MAX_NOTES
                     || p.automation.len() > MAX_AUTO_LANES
-                    || p.automation
-                        .iter()
-                        .any(|a| a.points.len() > MAX_AUTO_POINTS)
+                    || p.automation.iter().any(|a| a.points.len() > MAX_AUTO_POINTS)
                 {
                     return ctx("pattern has too much data");
                 }
                 if p.automation.iter().any(|a| {
-                    a.points.windows(2).any(|w| w[0].tick > w[1].tick)
-                        || a.points.iter().any(|q| !q.value.is_finite())
+                    a.points.windows(2).any(|w| w[0].tick > w[1].tick) || a.points.iter().any(|q| !q.value.is_finite())
                 }) {
                     return ctx("invalid automation");
                 }
@@ -630,14 +578,8 @@ impl Project {
                 return err("song section length out of range".into());
             }
         }
-        let max_note = self
-            .tracks
-            .iter()
-            .flat_map(|t| &t.patterns)
-            .flat_map(|p| &p.notes)
-            .map(|n| n.id.0)
-            .max()
-            .unwrap_or(0);
+        let max_note =
+            self.tracks.iter().flat_map(|t| &t.patterns).flat_map(|p| &p.notes).map(|n| n.id.0).max().unwrap_or(0);
         if self.next_id <= max_id.max(max_note) {
             return err("identifier counter is behind existing ids".into());
         }
@@ -646,11 +588,7 @@ impl Project {
 }
 
 fn max_id_check(seen: &mut HashSet<NoteId>, id: NoteId) -> Result<(), String> {
-    if seen.insert(id) {
-        Ok(())
-    } else {
-        Err("duplicate note id".into())
-    }
+    if seen.insert(id) { Ok(()) } else { Err("duplicate note id".into()) }
 }
 
 fn check_strip(strip: &[f32], fx: &[Effect]) -> Result<(), String> {
@@ -674,13 +612,8 @@ fn next_name(base: &str, taken: &[Pattern]) -> String {
             }
         }
     }
-    let stem = base
-        .trim_end_matches(|c: char| c.is_ascii_digit())
-        .trim_end();
-    (2..)
-        .map(|i| format!("{stem} {i}"))
-        .find(|s| free(s))
-        .unwrap_or_default()
+    let stem = base.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end();
+    (2..).map(|i| format!("{stem} {i}")).find(|s| free(s)).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -689,9 +622,7 @@ mod tests {
 
     fn project() -> (Project, TrackId, PatternId) {
         let mut p = Project::empty();
-        let t = p
-            .add_track("Drums", Instrument::new(InstrumentKind::Drum))
-            .unwrap();
+        let t = p.add_track("Drums", Instrument::new(InstrumentKind::Drum)).unwrap();
         let pid = p.track(t).unwrap().patterns[0].id;
         p.add_note(t, pid, Note::new(0, STEP, 0)).unwrap();
         (p, t, pid)
@@ -710,12 +641,7 @@ mod tests {
         let s = p.scenes[0].id;
         let new = p.make_unique(s, t).unwrap();
         assert_ne!(new, pid);
-        p.track_mut(t)
-            .unwrap()
-            .pattern_mut(new)
-            .unwrap()
-            .notes
-            .clear();
+        p.track_mut(t).unwrap().pattern_mut(new).unwrap().notes.clear();
         assert_eq!(p.track(t).unwrap().pattern(pid).unwrap().notes.len(), 1);
         assert_eq!(p.track(t).unwrap().pattern(new).unwrap().name, "B");
         p.validate().unwrap();

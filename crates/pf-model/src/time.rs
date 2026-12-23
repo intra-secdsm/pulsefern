@@ -17,11 +17,7 @@ pub struct Tempo(pub u32);
 
 impl Tempo {
     pub fn from_bpm(bpm: f64) -> Self {
-        let bpm = if bpm.is_finite() {
-            bpm.clamp(MIN_BPM, MAX_BPM)
-        } else {
-            120.0
-        };
+        let bpm = if bpm.is_finite() { bpm.clamp(MIN_BPM, MAX_BPM) } else { 120.0 };
         Self((bpm * 1000.0).round() as u32)
     }
     pub fn bpm(self) -> f64 {
@@ -108,10 +104,7 @@ pub struct Swing {
 
 impl Default for Swing {
     fn default() -> Self {
-        Self {
-            permille: 500,
-            unit: SwingUnit::Sixteenth,
-        }
+        Self { permille: 500, unit: SwingUnit::Sixteenth }
     }
 }
 
@@ -134,11 +127,7 @@ impl Swing {
         }
         let x = in_bar - pair;
         let first = 2 * u * self.permille.clamp(500, 750) as u64 / 1000;
-        let y = if x < u {
-            x * first / u
-        } else {
-            first + (x - u) * (2 * u - first) / u
-        };
+        let y = if x < u { x * first / u } else { first + (x - u) * (2 * u - first) / u };
         tick - in_bar + pair + y
     }
 }

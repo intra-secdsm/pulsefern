@@ -79,11 +79,7 @@ impl PlaySong {
             .iter()
             .map(|t| PlayTrack {
                 id: t.id,
-                patterns: t
-                    .patterns
-                    .iter()
-                    .map(|x| compile_pattern(x, &t.arp, p.seed))
-                    .collect(),
+                patterns: t.patterns.iter().map(|x| compile_pattern(x, &t.arp, p.seed)).collect(),
             })
             .collect();
         let scenes: Vec<PlayScene> = p
@@ -97,10 +93,7 @@ impl PlaySong {
                     .iter()
                     .map(|t| {
                         let id = s.slots.get(&t.id)?;
-                        t.patterns
-                            .iter()
-                            .position(|x| x.id == *id)
-                            .map(|i| i as u16)
+                        t.patterns.iter().position(|x| x.id == *id).map(|i| i as u16)
                     })
                     .collect(),
             })
@@ -113,11 +106,7 @@ impl PlaySong {
             };
             for _ in 0..s.repeats {
                 let end = at + s.bars as u64 * bar;
-                sections.push(PlaySection {
-                    scene: scene as u16,
-                    start: at,
-                    end,
-                });
+                sections.push(PlaySection { scene: scene as u16, start: at, end });
                 at = end;
             }
         }
@@ -130,11 +119,7 @@ impl PlaySong {
             tracks,
             scenes,
             sections,
-            tempos: p
-                .tempo_marks
-                .iter()
-                .map(|m| (m.bar as u64 * bar, m.tempo))
-                .collect(),
+            tempos: p.tempo_marks.iter().map(|m| (m.bar as u64 * bar, m.tempo)).collect(),
         }
     }
 
@@ -144,11 +129,7 @@ impl PlaySong {
     /// Tempo in force at a song position.
     pub fn tempo_at(&self, tick: u64) -> Tempo {
         let i = self.tempos.partition_point(|t| t.0 <= tick);
-        if i == 0 {
-            self.tempo
-        } else {
-            self.tempos[i - 1].1
-        }
+        if i == 0 { self.tempo } else { self.tempos[i - 1].1 }
     }
     /// Sample position of a song tick when played from the top.
     pub fn song_sample(&self, tick: u64, rate: u32) -> u64 {
@@ -162,10 +143,7 @@ impl PlaySong {
 }
 
 fn hit_from(n: &Note) -> Hit {
-    let mut locks = [Lock {
-        target: Target::Strip(0),
-        value: 0.0,
-    }; MAX_LOCKS];
+    let mut locks = [Lock { target: Target::Strip(0), value: 0.0 }; MAX_LOCKS];
     let k = n.locks.len().min(MAX_LOCKS);
     locks[..k].copy_from_slice(&n.locks[..k]);
     Hit {
@@ -199,12 +177,7 @@ fn compile_pattern(p: &Pattern, arp: &Arp, seed: u64) -> PlayPattern {
                 if n.start + a >= len {
                     break;
                 }
-                hits.push(Hit {
-                    start: n.start + a,
-                    len: (b - a).max(1),
-                    glide: base.glide && i == 0,
-                    ..base
-                });
+                hits.push(Hit { start: n.start + a, len: (b - a).max(1), glide: base.glide && i == 0, ..base });
             }
         }
     }
@@ -213,12 +186,7 @@ fn compile_pattern(p: &Pattern, arp: &Arp, seed: u64) -> PlayPattern {
         id: p.id,
         len,
         hits,
-        automation: p
-            .automation
-            .iter()
-            .filter(|a| !a.points.is_empty())
-            .cloned()
-            .collect(),
+        automation: p.automation.iter().filter(|a| !a.points.is_empty()).cloned().collect(),
     }
 }
 
@@ -231,11 +199,7 @@ fn arpeggiate(p: &Pattern, arp: &Arp, seed: u64, out: &mut Vec<Hit>) {
     for step in 0..len.div_ceil(rate) {
         let t = step * rate;
         // `notes` is ordered by start then pitch, which is also "as played".
-        let mut held: Vec<&Note> = p
-            .notes
-            .iter()
-            .filter(|n| n.start <= t && n.end() > t && n.start < len)
-            .collect();
+        let mut held: Vec<&Note> = p.notes.iter().filter(|n| n.start <= t && n.end() > t && n.start < len).collect();
         if held.is_empty() {
             held_key = 0;
             continue;

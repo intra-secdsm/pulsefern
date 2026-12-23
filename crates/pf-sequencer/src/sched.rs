@@ -260,12 +260,7 @@ impl Sequencer {
             }
             self.active.pop();
             // Overdue entries survive a full buffer because they stay listed.
-            out.push(Event {
-                offset,
-                track: a.track,
-                id: a.id,
-                kind: EventKind::Off,
-            });
+            out.push(Event { offset, track: a.track, id: a.id, kind: EventKind::Off });
         }
     }
 
@@ -277,11 +272,7 @@ impl Sequencer {
     /// Next unhandled structural boundary at or after `pos`, and whether
     /// playback leaves the current material there.
     fn boundary(&self, song: &PlaySong) -> (u64, bool) {
-        let min = if self.done_at == Some(self.pos) {
-            self.pos + 1
-        } else {
-            self.pos
-        };
+        let min = if self.done_at == Some(self.pos) { self.pos + 1 } else { self.pos };
         let mut best = (u64::MAX, false);
         let mut consider = |t: u64, leave: bool| {
             if t >= min && (t < best.0 || (t == best.0 && leave)) {
@@ -327,13 +318,7 @@ impl Sequencer {
             let (bt, leave) = self.boundary(song);
             let limit = self.first_tick_at(end);
             let b = bt.min(limit).max(self.pos);
-            self.window(
-                song,
-                b,
-                b == bt && leave,
-                if leave { bt } else { u64::MAX },
-                out,
-            );
+            self.window(song, b, b == bt && leave, if leave { bt } else { u64::MAX }, out);
             let continuing = self.pos != b;
             self.pos = b;
             if continuing {
@@ -353,9 +338,7 @@ impl Sequencer {
         let base = q32_round(self.anchor_q);
         let ahead = sample.saturating_sub(base) as u128;
         let est = ahead * PPQ as u128 * self.tempo.0 as u128 / (60_000 * self.rate as u128);
-        let mut t = (self.anchor_tick + est as u64)
-            .saturating_sub(1)
-            .max(self.anchor_tick);
+        let mut t = (self.anchor_tick + est as u64).saturating_sub(1).max(self.anchor_tick);
         while self.sample_at(t) < sample {
             t += 1;
         }
@@ -375,12 +358,7 @@ impl Sequencer {
             if t.is_multiple_of(beat) || t.is_multiple_of(bar) {
                 self.push(
                     out,
-                    Event {
-                        offset: self.offset(t),
-                        track: 0,
-                        id: 0,
-                        kind: EventKind::Click(t.is_multiple_of(bar)),
-                    },
+                    Event { offset: self.offset(t), track: 0, id: 0, kind: EventKind::Click(t.is_multiple_of(bar)) },
                 );
             }
             t += 1;
@@ -423,9 +401,7 @@ impl Sequencer {
                 }
             }
             Mode::Song => {
-                let looped = self
-                    .loop_range
-                    .filter(|r| r.1 == at && r.0 < r.1 && r.0 < song.song_len());
+                let looped = self.loop_range.filter(|r| r.1 == at && r.0 < r.1 && r.0 < song.song_len());
                 if let Some((ls, _)) = looped {
                     self.release_all(offset, out);
                     self.mono_delta = self.mono_delta.wrapping_add(at - ls);
@@ -460,15 +436,7 @@ impl Sequencer {
             let mut t = a.div_ceil(beat) * beat;
             while t < b {
                 let down = t.is_multiple_of(bar as u64);
-                self.push(
-                    out,
-                    Event {
-                        offset: self.offset(t),
-                        track: 0,
-                        id: 0,
-                        kind: EventKind::Click(down),
-                    },
-                );
+                self.push(out, Event { offset: self.offset(t), track: 0, id: 0, kind: EventKind::Click(down) });
                 t += beat;
             }
         }
@@ -515,22 +483,13 @@ impl Sequencer {
                             continue;
                         };
                         if h.prob < 100 {
-                            let cycle = if song.vary_chance {
-                                hash64(&[nominal, self.pass])
-                            } else {
-                                h.start as u64
-                            };
-                            if hash64(&[song.seed, song.tracks[ti].id.0, h.group, cycle]) % 100
-                                >= h.prob as u64
-                            {
+                            let cycle = if song.vary_chance { hash64(&[nominal, self.pass]) } else { h.start as u64 };
+                            if hash64(&[song.seed, song.tracks[ti].id.0, h.group, cycle]) % 100 >= h.prob as u64 {
                                 continue;
                             }
                         }
-                        let raw_off =
-                            song.swing.warp(nominal + h.len as u64, bar) as i64 + h.micro as i64;
-                        let off = (raw_off.max(0) as u64)
-                            .max(at + 1)
-                            .min(clip_end.max(at + 1));
+                        let raw_off = song.swing.warp(nominal + h.len as u64, bar) as i64 + h.micro as i64;
+                        let off = (raw_off.max(0) as u64).max(at + 1).min(clip_end.max(at + 1));
                         self.start_note(ti as u16, at, off, *h, out);
                     }
                     k += 1;
@@ -544,12 +503,7 @@ impl Sequencer {
             let n = self.active[i];
             if n.off < end_mono && out.len() < out.capacity() {
                 let t = n.off.wrapping_sub(self.mono_delta).max(a);
-                out.push(Event {
-                    offset: self.offset(t),
-                    track: n.track,
-                    id: n.id,
-                    kind: EventKind::Off,
-                });
+                out.push(Event { offset: self.offset(t), track: n.track, id: n.id, kind: EventKind::Off });
                 self.active.swap_remove(i);
             } else {
                 i += 1;
@@ -565,17 +519,8 @@ impl Sequencer {
         }
         self.serial = self.serial.wrapping_add(1) & 0x7fff_ffff;
         let id = self.serial;
-        out.push(Event {
-            offset: self.offset(at),
-            track,
-            id,
-            kind: EventKind::On(h),
-        });
-        self.active.push(Active {
-            track,
-            id,
-            off: off.wrapping_add(self.mono_delta),
-        });
+        out.push(Event { offset: self.offset(at), track, id, kind: EventKind::On(h) });
+        self.active.push(Active { track, id, off: off.wrapping_add(self.mono_delta) });
     }
 
     /// Pattern index and local tick a track is playing, for automation.

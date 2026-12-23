@@ -1,16 +1,10 @@
 use serde::{Deserialize, Serialize};
 
-pub const NOTE_NAMES: [&str; 12] = [
-    "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-];
+pub const NOTE_NAMES: [&str; 12] = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
 /// Scientific pitch name; MIDI 60 is C4.
 pub fn note_name(pitch: u8) -> String {
-    format!(
-        "{}{}",
-        NOTE_NAMES[pitch as usize % 12],
-        pitch as i32 / 12 - 1
-    )
+    format!("{}{}", NOTE_NAMES[pitch as usize % 12], pitch as i32 / 12 - 1)
 }
 
 /// Frequency in Hz of a (possibly fractional) MIDI pitch, A4 = 440 Hz.
@@ -136,10 +130,7 @@ mod tests {
     fn names_and_snap() {
         assert_eq!(note_name(60), "C4");
         assert_eq!(note_name(36), "C2");
-        let k = Key {
-            root: 0,
-            scale: Scale::Minor,
-        };
+        let k = Key { root: 0, scale: Scale::Minor };
         assert!(k.contains(63) && !k.contains(64));
         assert_eq!(k.snap(64), 63);
         assert_eq!(k.degree(36, 0), 36);

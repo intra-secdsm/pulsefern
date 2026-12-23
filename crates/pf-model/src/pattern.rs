@@ -8,9 +8,7 @@ macro_rules! ids {
         pub struct $name(pub u64);
     )*};
 }
-ids!(
-    TrackId, PatternId, SceneId, SectionId, AssetId, NoteId, SlotId
-);
+ids!(TrackId, PatternId, SceneId, SectionId, AssetId, NoteId, SlotId);
 
 pub const MAX_LOCKS: usize = 8;
 pub const MAX_NOTES: usize = 4096;
@@ -79,10 +77,7 @@ impl Note {
             (Some(i), None) => {
                 self.locks.remove(i);
             }
-            (None, Some(v)) if self.locks.len() < MAX_LOCKS => self.locks.push(Lock {
-                target: t,
-                value: v,
-            }),
+            (None, Some(v)) if self.locks.len() < MAX_LOCKS => self.locks.push(Lock { target: t, value: v }),
             (None, Some(_)) => return false,
             (None, None) => {}
         }
@@ -133,25 +128,11 @@ pub struct Pattern {
 
 impl Pattern {
     /// Grid resolutions offered by the editors.
-    pub const GRIDS: [(&'static str, u32); 7] = [
-        ("1/4", 960),
-        ("1/8", 480),
-        ("1/8T", 320),
-        ("1/16", 240),
-        ("1/16T", 160),
-        ("1/32", 120),
-        ("1/64", 60),
-    ];
+    pub const GRIDS: [(&'static str, u32); 7] =
+        [("1/4", 960), ("1/8", 480), ("1/8T", 320), ("1/16", 240), ("1/16T", 160), ("1/32", 120), ("1/64", 60)];
 
     pub fn new(id: PatternId, name: impl Into<String>, steps: u32) -> Self {
-        Self {
-            id,
-            name: name.into(),
-            steps,
-            step_ticks: STEP,
-            notes: Vec::new(),
-            automation: Vec::new(),
-        }
+        Self { id, name: name.into(), steps, step_ticks: STEP, notes: Vec::new(), automation: Vec::new() }
     }
     pub fn len_ticks(&self) -> u32 {
         self.steps * self.step_ticks
@@ -168,9 +149,7 @@ impl Pattern {
     /// First note of `pitch` starting inside grid step `step`.
     pub fn at_step(&self, step: u32, pitch: u8) -> Option<&Note> {
         let (a, b) = (step * self.step_ticks, (step + 1) * self.step_ticks);
-        self.notes
-            .iter()
-            .find(|n| n.pitch == pitch && (a..b).contains(&n.start))
+        self.notes.iter().find(|n| n.pitch == pitch && (a..b).contains(&n.start))
     }
     /// Notes beyond the loop end are kept but silent, so shortening is lossless.
     pub fn hidden_notes(&self) -> usize {
@@ -179,17 +158,12 @@ impl Pattern {
     }
 
     fn each(&mut self, sel: &[NoteId], f: impl FnMut(&mut Note)) {
-        self.notes
-            .iter_mut()
-            .filter(|n| sel.is_empty() || sel.contains(&n.id))
-            .for_each(f);
+        self.notes.iter_mut().filter(|n| sel.is_empty() || sel.contains(&n.id)).for_each(f);
         self.sort();
     }
     // Region operations: an empty selection means the whole pattern.
     pub fn transpose(&mut self, sel: &[NoteId], semis: i32) {
-        self.each(sel, |n| {
-            n.pitch = (n.pitch as i32 + semis).clamp(0, 127) as u8
-        });
+        self.each(sel, |n| n.pitch = (n.pitch as i32 + semis).clamp(0, 127) as u8);
     }
     pub fn transpose_in_key(&mut self, sel: &[NoteId], key: Key, degrees: i32) {
         self.each(sel, |n| n.pitch = key.transpose(n.pitch, degrees));
@@ -226,14 +200,12 @@ impl Pattern {
             let h = hash64(&[seed, n.id.0]);
             let a = (h & 0xffff) as i32 * 2 - 0xffff;
             let b = (h >> 16 & 0xffff) as i32 * 2 - 0xffff;
-            n.micro = (n.micro as i32 + a * ticks as i32 / 0xffff)
-                .clamp(-MAX_MICRO as i32, MAX_MICRO as i32) as i16;
+            n.micro = (n.micro as i32 + a * ticks as i32 / 0xffff).clamp(-MAX_MICRO as i32, MAX_MICRO as i32) as i16;
             n.vel = (n.vel as i32 + b * vel / 0xffff).clamp(1, 127) as u8;
         });
     }
     pub fn clear(&mut self, sel: &[NoteId]) {
-        self.notes
-            .retain(|n| !sel.is_empty() && !sel.contains(&n.id));
+        self.notes.retain(|n| !sel.is_empty() && !sel.contains(&n.id));
     }
 }
 
@@ -286,16 +258,7 @@ mod tests {
         assert_eq!(n.locks.len(), MAX_LOCKS - 1);
         let l = AutoLane {
             target: Target::Strip(0),
-            points: vec![
-                AutoPoint {
-                    tick: 100,
-                    value: 0.0,
-                },
-                AutoPoint {
-                    tick: 200,
-                    value: 1.0,
-                },
-            ],
+            points: vec![AutoPoint { tick: 100, value: 0.0 }, AutoPoint { tick: 200, value: 1.0 }],
         };
         assert_eq!(l.value_at(0), Some(0.0));
         assert_eq!(l.value_at(150), Some(0.5));

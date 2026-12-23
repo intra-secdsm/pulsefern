@@ -49,11 +49,7 @@ impl Rng {
     }
     /// Uniform integer in `[0, n)`; returns 0 when `n == 0`.
     pub fn below(&mut self, n: usize) -> usize {
-        if n == 0 {
-            0
-        } else {
-            (self.next_u64() % n as u64) as usize
-        }
+        if n == 0 { 0 } else { (self.next_u64() % n as u64) as usize }
     }
     /// Uniform integer in `[lo, hi]`.
     pub fn range(&mut self, lo: i32, hi: i32) -> i32 {

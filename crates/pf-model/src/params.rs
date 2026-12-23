@@ -43,11 +43,7 @@ impl ParamSpec {
             return self.default;
         }
         let v = v.clamp(self.min, self.max);
-        if self.curve == Curve::Stepped {
-            v.round()
-        } else {
-            v
-        }
+        if self.curve == Curve::Stepped { v.round() } else { v }
     }
     pub fn to_norm(&self, v: f32) -> f32 {
         let v = self.sanitize(v);
@@ -103,23 +99,9 @@ const fn p(
     default: f32,
     curve: Curve,
 ) -> ParamSpec {
-    ParamSpec {
-        key,
-        name,
-        unit,
-        min,
-        max,
-        default,
-        curve,
-        labels: &[],
-    }
+    ParamSpec { key, name, unit, min, max, default, curve, labels: &[] }
 }
-const fn ch(
-    key: &'static str,
-    name: &'static str,
-    labels: &'static [&'static str],
-    default: f32,
-) -> ParamSpec {
+const fn ch(key: &'static str, name: &'static str, labels: &'static [&'static str], default: f32) -> ParamSpec {
     ParamSpec {
         key,
         name,
@@ -149,18 +131,11 @@ pub const DIVISIONS: [(&str, u32); 12] = [
     ("1/2", 1920),
     ("1/1", 3840),
 ];
-const DIV_LABELS: &[&str] = &[
-    "1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4", "1/4D", "1/2", "1/1",
-];
+const DIV_LABELS: &[&str] =
+    &["1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4", "1/4D", "1/2", "1/1"];
 const ON_OFF: &[&str] = &["Off", "On"];
 const WAVES: &[&str] = &["Saw", "Pulse", "Triangle", "Sine"];
-pub const FILTERS: &[&str] = &[
-    "Low-pass 24",
-    "Low-pass 12",
-    "High-pass",
-    "Band-pass",
-    "Notch",
-];
+pub const FILTERS: &[&str] = &["Low-pass 24", "Low-pass 12", "High-pass", "Band-pass", "Notch"];
 
 /// Per-lane drum parameters. The id of lane `l`, parameter `i` is `l * 16 + i`.
 pub static DRUM: &[ParamSpec] = &[
@@ -196,25 +171,9 @@ pub static SYNTH: &[ParamSpec] = &[
     ch("osc1_wave", "Osc 1 wave", WAVES, 0.0),
     ch("osc2_wave", "Osc 2 wave", WAVES, 0.0),
     p("osc_mix", "Osc mix", Percent, 0.0, 1.0, 0.3, Linear),
-    p(
-        "osc2_semi",
-        "Osc 2 pitch",
-        Semitones,
-        -24.0,
-        24.0,
-        0.0,
-        Stepped,
-    ),
+    p("osc2_semi", "Osc 2 pitch", Semitones, -24.0, 24.0, 0.0, Stepped),
     p("osc2_fine", "Osc 2 detune", Cents, -50.0, 50.0, 7.0, Linear),
-    p(
-        "pulse_width",
-        "Pulse width",
-        Percent,
-        0.05,
-        0.95,
-        0.5,
-        Linear,
-    ),
+    p("pulse_width", "Pulse width", Percent, 0.05, 0.95, 0.5, Linear),
     p("pwm", "PWM depth", Percent, 0.0, 1.0, 0.0, Linear),
     p("sub", "Sub level", Percent, 0.0, 1.0, 0.0, Linear),
     p("noise", "Noise level", Percent, 0.0, 1.0, 0.0, Linear),
@@ -226,57 +185,23 @@ pub static SYNTH: &[ParamSpec] = &[
     p("resonance", "Resonance", Percent, 0.0, 1.0, 0.2, Linear),
     p("filter_env", "Filter env", Percent, -1.0, 1.0, 0.4, Linear),
     p("key_track", "Key tracking", Percent, 0.0, 1.0, 0.3, Linear),
-    p(
-        "filter_drive",
-        "Filter drive",
-        Percent,
-        0.0,
-        1.0,
-        0.1,
-        Linear,
-    ),
+    p("filter_drive", "Filter drive", Percent, 0.0, 1.0, 0.1, Linear),
     p("f_attack", "Filter attack", Seconds, 0.001, 8.0, 0.003, Log),
     p("f_decay", "Filter decay", Seconds, 0.005, 8.0, 0.25, Log),
-    p(
-        "f_sustain",
-        "Filter sustain",
-        Percent,
-        0.0,
-        1.0,
-        0.2,
-        Linear,
-    ),
+    p("f_sustain", "Filter sustain", Percent, 0.0, 1.0, 0.2, Linear),
     p("f_release", "Filter release", Seconds, 0.005, 8.0, 0.2, Log),
     p("a_attack", "Amp attack", Seconds, 0.001, 8.0, 0.003, Log),
     p("a_decay", "Amp decay", Seconds, 0.005, 8.0, 0.3, Log),
     p("a_sustain", "Amp sustain", Percent, 0.0, 1.0, 0.7, Linear),
     p("a_release", "Amp release", Seconds, 0.005, 8.0, 0.15, Log),
-    ch(
-        "lfo_wave",
-        "LFO wave",
-        &["Sine", "Triangle", "Square", "Saw", "S&H"],
-        0.0,
-    ),
+    ch("lfo_wave", "LFO wave", &["Sine", "Triangle", "Square", "Saw", "S&H"], 0.0),
     p("lfo_rate", "LFO rate", Hz, 0.02, 30.0, 2.0, Log),
     ch("lfo_sync", "LFO sync", ON_OFF, 0.0),
     ch("lfo_div", "LFO division", DIV_LABELS, 5.0),
     p("lfo_depth", "LFO depth", Percent, 0.0, 1.0, 0.0, Linear),
-    ch(
-        "lfo_dest",
-        "LFO target",
-        &["Cutoff", "Pitch", "Amp", "Pulse width", "Pan"],
-        0.0,
-    ),
+    ch("lfo_dest", "LFO target", &["Cutoff", "Pitch", "Amp", "Pulse width", "Pan"], 0.0),
     ch("lfo_retrig", "LFO retrigger", ON_OFF, 0.0),
-    p(
-        "velocity",
-        "Velocity amount",
-        Percent,
-        0.0,
-        1.0,
-        0.5,
-        Linear,
-    ),
+    p("velocity", "Velocity amount", Percent, 0.0, 1.0, 0.5, Linear),
     p("accent", "Accent amount", Percent, 0.0, 1.0, 0.5, Linear),
     p("glide", "Glide time", Seconds, 0.001, 2.0, 0.06, Log),
     p("width", "Stereo width", Percent, 0.0, 1.0, 0.3, Linear),
@@ -336,15 +261,7 @@ pub static SAMPLER: &[ParamSpec] = &[
     ch("poly", "Voices", &["Mono", "Poly"], 1.0),
     ch("loop", "Loop", ON_OFF, 0.0),
     p("loop_start", "Loop start", Percent, 0.0, 1.0, 0.0, Linear),
-    p(
-        "loop_fade",
-        "Loop crossfade",
-        Seconds,
-        0.001,
-        0.25,
-        0.01,
-        Log,
-    ),
+    p("loop_fade", "Loop crossfade", Seconds, 0.001, 0.25, 0.01, Log),
     p("attack", "Attack", Seconds, 0.001, 8.0, 0.001, Log),
     p("decay", "Decay", Seconds, 0.005, 8.0, 0.3, Log),
     p("sustain", "Sustain", Percent, 0.0, 1.0, 1.0, Linear),
@@ -352,15 +269,7 @@ pub static SAMPLER: &[ParamSpec] = &[
     ch("filter_type", "Filter type", FILTERS, 1.0),
     p("cutoff", "Cutoff", Hz, 20.0, 18000.0, 18000.0, Log),
     p("resonance", "Resonance", Percent, 0.0, 1.0, 0.0, Linear),
-    p(
-        "velocity",
-        "Velocity amount",
-        Percent,
-        0.0,
-        1.0,
-        0.7,
-        Linear,
-    ),
+    p("velocity", "Velocity amount", Percent, 0.0, 1.0, 0.7, Linear),
     p("pan", "Pan", Pan, -1.0, 1.0, 0.0, Linear),
     p("offset", "Sample offset", Percent, 0.0, 1.0, 0.0, Linear),
 ];
@@ -495,15 +404,7 @@ impl EffectKind {
             p("mix", "Mix", Percent, 0.0, 1.0, 0.25, Linear),
         ];
         static COMPRESSOR: &[ParamSpec] = &[
-            p(
-                "threshold",
-                "Threshold",
-                Decibels,
-                -50.0,
-                0.0,
-                -18.0,
-                Linear,
-            ),
+            p("threshold", "Threshold", Decibels, -50.0, 0.0, -18.0, Linear),
             p("ratio", "Ratio", Ratio, 1.0, 20.0, 4.0, Log),
             p("attack", "Attack", Seconds, 0.0002, 0.2, 0.01, Log),
             p("release", "Release", Seconds, 0.01, 2.0, 0.12, Log),
@@ -547,11 +448,7 @@ mod tests {
     use super::*;
 
     fn all() -> impl Iterator<Item = &'static ParamSpec> {
-        DRUM.iter()
-            .chain(SYNTH)
-            .chain(SAMPLER)
-            .chain(STRIP)
-            .chain(EffectKind::ALL.iter().flat_map(|k| k.specs()))
+        DRUM.iter().chain(SYNTH).chain(SAMPLER).chain(STRIP).chain(EffectKind::ALL.iter().flat_map(|k| k.specs()))
     }
 
     #[test]
@@ -567,11 +464,7 @@ mod tests {
             assert!(k.specs().len() <= MAX_FX_PARAMS, "{i}");
         }
         for s in all() {
-            assert!(
-                s.min < s.max && s.default >= s.min && s.default <= s.max,
-                "{}",
-                s.key
-            );
+            assert!(s.min < s.max && s.default >= s.min && s.default <= s.max, "{}", s.key);
             assert!(s.curve != Log || s.min > 0.0, "{}", s.key);
         }
     }
@@ -581,11 +474,7 @@ mod tests {
         for s in all() {
             for n in [0.0, 0.25, 0.5, 1.0] {
                 let v = s.from_norm(n);
-                assert!(
-                    (s.from_norm(s.to_norm(v)) - v).abs() <= (s.max - s.min) * 1e-3,
-                    "{}",
-                    s.key
-                );
+                assert!((s.from_norm(s.to_norm(v)) - v).abs() <= (s.max - s.min) * 1e-3, "{}", s.key);
             }
             for bad in [f32::NAN, f32::INFINITY, -1e30, 1e30] {
                 let v = s.sanitize(bad);

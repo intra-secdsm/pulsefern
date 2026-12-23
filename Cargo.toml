@@ -34,6 +34,12 @@ sha2 = "0.11.3"
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 
+[workspace.lints.clippy]
+# Oscillators, envelopes and noise sources conventionally advance with `next`.
+should_implement_trait = "allow"
+# Index loops keep the paired left/right sample code readable.
+needless_range_loop = "allow"
+
 [profile.dev]
 opt-level = 1
 [profile.dev.package."*"]

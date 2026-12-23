@@ -22,9 +22,7 @@ struct Ev {
 fn pulses(steps: u32, every: u32, tracks: usize) -> Project {
     let mut p = Project::empty();
     for i in 0..tracks {
-        let t = p
-            .add_track(&format!("t{i}"), Instrument::new(InstrumentKind::Poly))
-            .unwrap();
+        let t = p.add_track(&format!("t{i}"), Instrument::new(InstrumentKind::Poly)).unwrap();
         let pid = p.track(t).unwrap().patterns[0].id;
         p.track_mut(t).unwrap().patterns[0].steps = steps;
         for s in (0..steps).step_by(every as usize) {
@@ -37,22 +35,12 @@ fn pulses(steps: u32, every: u32, tracks: usize) -> Project {
 impl Rig {
     fn new(p: Project) -> Self {
         let song = PlaySong::compile(&p);
-        Self {
-            p,
-            seq: Sequencer::new(SR),
-            song,
-        }
+        Self { p, seq: Sequencer::new(SR), song }
     }
     fn song_mode(mut self, bars: u32, repeats: u32) -> Self {
         let id = SectionId(self.p.fresh());
         let scene = self.p.scenes[0].id;
-        self.p.song = vec![Section {
-            id,
-            scene,
-            kind: SectionKind::Main,
-            bars,
-            repeats,
-        }];
+        self.p.song = vec![Section { id, scene, kind: SectionKind::Main, bars, repeats }];
         self.song = PlaySong::compile(&self.p);
         self.seq.mode = Mode::Song;
         self
@@ -72,20 +60,12 @@ impl Rig {
             for e in &buf {
                 assert!(e.offset < n, "offset {} outside block {n}", e.offset);
                 match e.kind {
-                    EventKind::On(h) => out.push(Ev {
-                        t: base + e.offset as u64,
-                        on: true,
-                        track: e.track,
-                        pitch: h.pitch,
-                        id: e.id,
-                    }),
-                    EventKind::Off => out.push(Ev {
-                        t: base + e.offset as u64,
-                        on: false,
-                        track: e.track,
-                        pitch: 0,
-                        id: e.id,
-                    }),
+                    EventKind::On(h) => {
+                        out.push(Ev { t: base + e.offset as u64, on: true, track: e.track, pitch: h.pitch, id: e.id })
+                    }
+                    EventKind::Off => {
+                        out.push(Ev { t: base + e.offset as u64, on: false, track: e.track, pitch: 0, id: e.id })
+                    }
                     EventKind::Click(_) => {}
                 }
             }
@@ -159,10 +139,7 @@ fn t03_loop_wraps_do_not_accumulate_error() {
 #[test]
 fn t04_tempo_change_lands_on_the_bar() {
     let mut p = pulses(16, 4, 1);
-    p.tempo_marks = vec![TempoMark {
-        bar: 1,
-        tempo: Tempo::from_bpm(150.0),
-    }];
+    p.tempo_marks = vec![TempoMark { bar: 1, tempo: Tempo::from_bpm(150.0) }];
     for b in [127, 128, 512] {
         let mut r = Rig::new(p.clone()).song_mode(3, 1);
         r.play(0);
@@ -186,10 +163,7 @@ fn t04_live_tempo_edit_keeps_past_events() {
     r.song = PlaySong::compile(&r.p);
     r.seq.song_changed(&r.song);
     on.extend(ons(&r.run(76_800, &[128])));
-    assert_eq!(
-        on,
-        [0, 24_000, 48_000, 72_000, 96_000, 115_200, 134_400, 153_600]
-    );
+    assert_eq!(on, [0, 24_000, 48_000, 72_000, 96_000, 115_200, 134_400, 153_600]);
 }
 
 #[test]
@@ -217,13 +191,7 @@ fn t04_offs_precede_ons_and_seek_is_clean() {
     let mut buf = Vec::with_capacity(MAX_EVENTS);
     r.seq.release_all(0, &mut buf);
     let now = r.seq.now();
-    ev.extend(buf.iter().map(|e| Ev {
-        t: now,
-        on: false,
-        track: e.track,
-        pitch: 0,
-        id: e.id,
-    }));
+    ev.extend(buf.iter().map(|e| Ev { t: now, on: false, track: e.track, pitch: 0, id: e.id }));
     balanced(&ev);
     r.seq.seek(&r.song, 3 * STEP as u64);
     assert_eq!(ons(&r.run(6_001, &[128]))[..3], [now, now, now + 6_000]);
@@ -241,12 +209,7 @@ fn t05_polymeter_realigns_every_fifteen_steps() {
         let mut r = Rig::new(p.clone());
         r.play(0);
         let ev = r.run(6_000 * 60, &[b]);
-        let of = |k: u16| {
-            ev.iter()
-                .filter(|e| e.on && e.track == k)
-                .map(|e| e.t / 6_000)
-                .collect::<Vec<_>>()
-        };
+        let of = |k: u16| ev.iter().filter(|e| e.on && e.track == k).map(|e| e.t / 6_000).collect::<Vec<_>>();
         assert_eq!(of(0), (0..60).step_by(3).collect::<Vec<_>>());
         assert_eq!(of(1), (0..60).step_by(5).collect::<Vec<_>>());
         let both: Vec<u64> = of(0).into_iter().filter(|t| of(1).contains(t)).collect();
@@ -268,16 +231,10 @@ fn microtiming_never_duplicates_or_drops_at_loop_points() {
             let end = 96_000 * 4;
             // 25 samples per tick at 120 BPM; the very first note cannot start before zero.
             let expect: Vec<u64> = (0..80u64)
-                .map(|i| {
-                    (p.swing.warp(i * STEP as u64, 3840) as i64 + micro as i64).max(0) as u64 * 25
-                })
+                .map(|i| (p.swing.warp(i * STEP as u64, 3840) as i64 + micro as i64).max(0) as u64 * 25)
                 .filter(|t| *t < end)
                 .collect();
-            assert_eq!(
-                ons(&r.run(end, &[128])),
-                expect,
-                "micro {micro} swing {permille}"
-            );
+            assert_eq!(ons(&r.run(end, &[128])), expect, "micro {micro} swing {permille}");
             // Song loop of one bar in the middle of a three-bar song.
             let mut r = Rig::new(p).song_mode(3, 1);
             r.seq.loop_range = Some((3840, 7680));
@@ -302,21 +259,11 @@ fn chance_is_reproducible_and_varies_per_pass() {
     let a = go(&p);
     assert_eq!(a, go(&p));
     assert!((90..166).contains(&a.len()), "{}", a.len());
-    let bar = |k: u64| {
-        a.iter()
-            .filter(|t| **t / 96_000 == k)
-            .map(|t| t % 96_000)
-            .collect::<Vec<_>>()
-    };
+    let bar = |k: u64| a.iter().filter(|t| **t / 96_000 == k).map(|t| t % 96_000).collect::<Vec<_>>();
     assert_ne!(bar(0), bar(1));
     p.vary_chance = false;
     let b = go(&p);
-    let bar = |k: u64| {
-        b.iter()
-            .filter(|t| **t / 96_000 == k)
-            .map(|t| t % 96_000)
-            .collect::<Vec<_>>()
-    };
+    let bar = |k: u64| b.iter().filter(|t| **t / 96_000 == k).map(|t| t % 96_000).collect::<Vec<_>>();
     assert_eq!(bar(0), bar(7));
     p.seed = 43;
     assert_ne!(b, go(&p));
@@ -335,13 +282,7 @@ fn ratchets_and_arps_expand_on_time() {
     for pitch in [60, 64, 67] {
         p.add_note(t, pid, Note::new(0, 16 * STEP, pitch)).unwrap();
     }
-    p.tracks[0].arp = Arp {
-        on: true,
-        mode: ArpMode::UpDown,
-        rate: STEP,
-        octaves: 1,
-        gate: 50,
-    };
+    p.tracks[0].arp = Arp { on: true, mode: ArpMode::UpDown, rate: STEP, octaves: 1, gate: 50 };
     let mut r = Rig::new(p);
     r.play(0);
     let ev = r.run(36_000, &[128]);
@@ -357,12 +298,7 @@ fn scene_launch_waits_for_the_boundary() {
     s.id = SceneId(p.fresh());
     s.slots.clear();
     p.scenes.push(s);
-    for (q, last) in [
-        (Quant::Now, 1),
-        (Quant::Beat, 4),
-        (Quant::Bar, 16),
-        (Quant::PatternEnd, 32),
-    ] {
+    for (q, last) in [(Quant::Now, 1), (Quant::Beat, 4), (Quant::Bar, 16), (Quant::PatternEnd, 32)] {
         let mut r = Rig::new(p.clone());
         r.play(0);
         let mut ev = r.run(3_000, &[128]);
