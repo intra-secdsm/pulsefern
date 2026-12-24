@@ -26,6 +26,10 @@ const HELP: &[(&str, &str)] = &[
         "A scene chooses one pattern per track. Scenes may share patterns; use the Shared button to split one off.",
     ),
     (
+        "Performing",
+        "The Perform tab has macros, an XY pad, a filter and beat repeat. Right-click any knob and choose Macro to connect it. What you do there is heard at once but only becomes part of the project with Save to project.",
+    ),
+    (
         "Keyboard notes",
         "Z to M play the lower octave and Q to P the upper one. Minus and Equals change octave. On a drum track the keys play lanes.",
     ),
@@ -33,9 +37,9 @@ const HELP: &[(&str, &str)] = &[
 
 impl App {
     pub fn dialogs(&mut self, ctx: &Context) {
-        let Some(d) = self.dialog.take() else { return };
+        let Some(mut d) = self.dialog.take() else { return };
         let mut keep = true;
-        match &d {
+        match &mut d {
             Dialog::Settings => {
                 let m = Modal::new(Id::unique("settings")).show(ctx, |ui| {
                     ui.set_width(520.0);
@@ -92,6 +96,34 @@ impl App {
                 let m = Modal::new(Id::unique("export")).show(ctx, |ui| {
                     ui.set_width(440.0);
                     self.export_dialog(ui)
+                });
+                keep = !m.inner && !m.should_close();
+            }
+            Dialog::Midi(m) => {
+                let r = Modal::new(Id::unique("midi")).show(ctx, |ui| {
+                    ui.set_width(420.0);
+                    self.midi_dialog(ui, m)
+                });
+                keep = !r.inner && !r.should_close();
+            }
+            Dialog::Resample(x) => {
+                let m = Modal::new(Id::unique("resample")).show(ctx, |ui| {
+                    ui.set_width(420.0);
+                    self.resample_dialog(ui, x)
+                });
+                keep = !m.inner && !m.should_close();
+            }
+            Dialog::Report { title, intro, lines } => {
+                let m = Modal::new(Id::unique("report")).show(ctx, |ui| {
+                    ui.set_width(440.0);
+                    ui.heading(&*title);
+                    ui.label(&*intro);
+                    ui.add_space(4.0);
+                    for l in lines {
+                        ui.label(format!("-  {l}"));
+                    }
+                    ui.add_space(6.0);
+                    ui.button("Close").clicked()
                 });
                 keep = !m.inner && !m.should_close();
             }
@@ -300,7 +332,7 @@ impl App {
         });
         if self.prefs.audio() != before {
             self.audio.config = self.prefs.audio();
-            self.audio.open(self.doc.project());
+            self.audio.open(&self.live.apply(self.doc.project()));
         }
         if let Some(e) = &self.audio.error {
             ui.label(RichText::new(e).color(BAD));

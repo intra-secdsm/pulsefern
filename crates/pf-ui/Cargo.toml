@@ -15,6 +15,7 @@ pf-model.workspace = true
 pf-engine.workspace = true
 pf-audio-io.workspace = true
 pf-project.workspace = true
+pf-export.workspace = true
 pf-content.workspace = true
 pf-gen.workspace = true
 pf-instruments.workspace = true

@@ -49,6 +49,33 @@ fn render_writes_audio_and_trace() {
 }
 
 #[test]
+fn stems_and_parts_of_a_song() {
+    let d = Dir::new("stems");
+    let part = ["--from-bar", "2", "--bars", "2", "--tail", "0", "--bits", "16"];
+    let stems = ["stems", "--project", TIMING, "--output", &d.at("")];
+    let text = ok(&[&stems[..], &part].concat());
+    assert!(text.contains("Mix.wav") && text.contains("Return A"), "{text}");
+    let folder = std::fs::read_dir(&d.0).unwrap().next().unwrap().unwrap().path();
+    let sizes: Vec<u64> = std::fs::read_dir(&folder).unwrap().map(|f| f.unwrap().metadata().unwrap().len()).collect();
+    assert_eq!(sizes, vec![44 + 2 * 96_000 * 4; 4], "one track, two returns and the mix");
+    let wav = d.at("part.wav");
+    ok(&[&["render", "--project", TIMING, "--output", &wav][..], &part].concat());
+    assert_eq!(std::fs::read(wav).unwrap(), std::fs::read(folder.join("Mix.wav")).unwrap());
+}
+
+#[test]
+fn midi_goes_out_and_comes_back() {
+    let d = Dir::new("midi");
+    let (a, b, p) = (d.at("a.mid"), d.at("b.mid"), d.at("p.pulsefern"));
+    let text = ok(&["midi-export", "--project", TIMING, "--output", &a]);
+    assert!(text.contains("64 notes") && text.contains("Not stored in the file:"), "{text}");
+    let text = ok(&["midi-import", "--input", &a, "--output", &p]);
+    assert!(text.contains("4 bars"), "{text}");
+    ok(&["midi-export", "--project", &p, "--output", &b, "--swing=no"]);
+    assert_eq!(std::fs::read(a).unwrap(), std::fs::read(b).unwrap());
+}
+
+#[test]
 fn benchmark_reports_every_figure() {
     let d = Dir::new("bench");
     let json = d.at("b.json");
@@ -94,8 +121,8 @@ fn verification_passes_and_is_honest_about_the_rest() {
         let c = v["checks"].as_array().unwrap().iter().filter(|c| c["result"] == result);
         c.map(|c| c["id"].as_str().unwrap().to_string()).collect::<Vec<_>>()
     };
-    assert_eq!(of("passed"), ["T02", "T03", "T04", "T05", "T12"]);
-    assert_eq!(of("not run").len(), 11);
+    assert_eq!(of("passed"), ["T02", "T03", "T04", "T05", "T12", "T16"]);
+    assert_eq!(of("not run").len(), 10);
     assert!(table.contains("T14  not run"));
 }
 
@@ -116,6 +143,8 @@ fn mistakes_have_distinct_exit_codes() {
         &["render", "--project", TIMING, "--output", &out, "--tail", "NaN"],
         &["benchmark", "--fixture", "timing", "--json", &out, "--runs", "2"],
         &["verify", "--json"],
+        &["render", "--project", TIMING, "--output", &out, "--from-bar", "0"],
+        &["stems", "--project", TIMING, "--output", &out, "--mix", "maybe"],
     ] {
         assert_eq!(code(usage), Some(2), "{usage:?}");
     }
@@ -126,5 +155,7 @@ fn mistakes_have_distinct_exit_codes() {
     for project in [d.at("none"), d.at("bad.json"), d.at("long.json")] {
         assert_eq!(code(&["render", "--project", &project, "--output", &out]), Some(1), "{project}");
     }
+    assert_eq!(code(&["render", "--project", TIMING, "--output", &out, "--from-bar", "5"]), Some(1));
+    assert_eq!(code(&["midi-import", "--input", TIMING, "--output", &out]), Some(1));
     assert!(!d.0.join("x").exists(), "nothing may be written after an error");
 }

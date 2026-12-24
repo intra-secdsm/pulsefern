@@ -340,6 +340,8 @@ impl App {
             lock: pat.and_then(|p| self.selected(p).iter().find_map(|n| n.lock(target))),
             automated: pat.is_some_and(|p| p.automation.iter().any(|a| a.target == target)),
             modulated: matches!(target, Target::Inst(i) if crate::modulation::is_routed(&t.instrument, i as usize)),
+            moved: self.moved(Place::Track(self.view.track), target, spec, base),
+            named: false,
         };
         let r = if spec.curve == Curve::Stepped && !spec.labels.is_empty() {
             choice(ui, spec, base, mark)
@@ -371,7 +373,7 @@ impl App {
                 });
                 ui.close();
             }
-            let _ = id;
+            self.macro_menu(ui, Place::Track(id), target);
         });
         Some(r.response)
     }

@@ -186,6 +186,7 @@ mach2 0.6.0: BSD-2-Clause OR MIT OR Apache-2.0  https://github.com/JohnTitor/mac
 memchr 2.8.4: Unlicense OR MIT  https://github.com/BurntSushi/memchr
 memmap2 0.9.12: MIT OR Apache-2.0  https://github.com/RazrFalcon/memmap2-rs
 memoffset 0.9.1: MIT  https://github.com/Gilnaa/memoffset
+midly 0.5.3: Unlicense  https://github.com/negamartin/midly
 miniz_oxide 0.8.9: MIT OR Zlib OR Apache-2.0  https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
 miniz_oxide 0.9.1: MIT OR Zlib OR Apache-2.0  https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
 moxcms 0.8.2: BSD-3-Clause OR Apache-2.0  https://github.com/awxkee/moxcms.git
@@ -13972,6 +13973,7 @@ epaint 0.38.1: Emil Ernerfeldt <emil.ernerfeldt@gmail.com> (MIT OR Apache-2.0)
 jni 0.22.5: jni team (MIT OR Apache-2.0)
 jni-macros 0.22.5: the jni-macros developers (MIT OR Apache-2.0)
 jni-sys-macros 0.4.1: Robert Bragg <robert@sixbynine.org> (MIT OR Apache-2.0)
+midly 0.5.3: negamartin (Unlicense)
 ndk 0.9.0: The Rust Mobile contributors (MIT OR Apache-2.0)
 ndk-context 0.1.1: The Rust Windowing contributors (MIT OR Apache-2.0)
 ndk-sys 0.6.0+11769913: The Rust Windowing contributors (MIT OR Apache-2.0)

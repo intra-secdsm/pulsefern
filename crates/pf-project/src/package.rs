@@ -34,6 +34,7 @@ const OLDEST: u32 = 1;
 /// until a new schema version comes with its migration.
 const STEPS: [Step; (SCHEMA_VERSION - OLDEST) as usize] = [
     // 2 adds instruments, effects, modulation and sidechains; what was there is unchanged.
+    Ok, // 3 adds performance controls and the beat repeat effect; again nothing else changes.
     Ok,
 ];
 

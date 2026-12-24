@@ -112,6 +112,7 @@ impl App {
     fn bottom_tabs(&mut self, ui: &mut Ui) {
         ui.selectable_value(&mut self.view.bottom, Bottom::Sound, RichText::new("Sound").strong());
         ui.selectable_value(&mut self.view.bottom, Bottom::Mixer, RichText::new("Mixer").strong());
+        ui.selectable_value(&mut self.view.bottom, Bottom::Perform, RichText::new("Perform").strong());
         ui.selectable_value(&mut self.view.bottom, Bottom::Generate, RichText::new("Generate").strong());
     }
     pub fn bottom_header(&mut self, ui: &mut Ui, add: impl FnOnce(&mut Self, &mut Ui)) {
@@ -417,6 +418,14 @@ impl App {
         ui.add_space(4.0);
     }
 
+    /// A mixer channel by name instead of by position.
+    pub fn place(&self, c: ChannelId) -> Place {
+        match c {
+            ChannelId::Track(i) => Place::Track(self.project().tracks.get(i as usize).map_or(TrackId(0), |t| t.id)),
+            ChannelId::Return(i) => Place::Return(i),
+            ChannelId::Master => Place::Master,
+        }
+    }
     fn channel_effects(p: &mut Project, c: ChannelId) -> Option<&mut Vec<Effect>> {
         match c {
             ChannelId::Track(i) => p.tracks.get_mut(i as usize).map(|t| &mut t.effects),
@@ -426,6 +435,7 @@ impl App {
     }
     /// Reorder or remove inserts, keeping locks and automation attached.
     fn move_effect(&mut self, label: &str, c: ChannelId, from: usize, to: Option<usize>) {
+        let place = self.place(c);
         self.doc.edit(label, |p| {
             let Some(fx) = Self::channel_effects(p, c) else { return };
             let mut order: Vec<usize> = (0..fx.len()).collect();
@@ -434,11 +444,9 @@ impl App {
                 order.insert(t, e);
             }
             *fx = order.iter().map(|i| fx[*i].clone()).collect();
-            if let ChannelId::Track(i) = c {
-                let map: Vec<Option<u8>> =
-                    (0..=order.len()).map(|old| order.iter().position(|o| *o == old).map(|n| n as u8)).collect();
-                p.tracks[i as usize].remap_fx(&map);
-            }
+            let map: Vec<Option<u8>> =
+                (0..=order.len()).map(|old| order.iter().position(|o| *o == old).map(|n| n as u8)).collect();
+            p.remap_effects(place, &map);
         });
     }
 
@@ -544,7 +552,8 @@ impl App {
             return;
         }
         let spec = &e.kind.specs()[i];
-        let mark = KnobMark::default();
+        let (place, target) = (self.place(c), Target::Fx { slot: s as u8, param: i as u8 });
+        let mark = KnobMark { moved: self.moved(place, target, spec, e.params[i]), ..Default::default() };
         let r = if spec.curve == Curve::Stepped && !spec.labels.is_empty() {
             choice(ui, spec, e.params[i], mark)
         } else {
@@ -557,5 +566,6 @@ impl App {
                 }
             });
         }
+        r.response.context_menu(|ui| self.macro_menu(ui, place, target));
     }
 }

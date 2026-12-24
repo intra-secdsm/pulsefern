@@ -69,7 +69,36 @@ pub enum Command {
         pitch: u8,
     },
     Preview(Option<Box<TrackRt>>),
+    /// The performance filter and beat repeat over the whole mix.
+    Perform(Perform),
     Panic,
+}
+
+/// Settings of the controls that act on the whole mix.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Perform {
+    pub filter: f32,
+    pub resonance: f32,
+    pub repeat: Repeat,
+}
+
+impl Perform {
+    pub fn of(p: &Performance) -> Self {
+        let v = &p.position;
+        let ticks = DIVISIONS[(v.division as usize).min(DIVISIONS.len() - 1)].1;
+        Self {
+            filter: v.filter,
+            resonance: v.resonance,
+            repeat: Repeat { on: p.repeating, ticks, gate: v.gate, fade: v.fade },
+        }
+    }
+}
+
+/// Copies of the signals that are added up before the master channel, for
+/// stems. Tracks and returns are taken after their faders.
+pub struct Tap {
+    pub tracks: Vec<[Block; 2]>,
+    pub returns: [[Block; 2]; NUM_RETURNS],
 }
 
 /// Retired objects on their way back to a thread that may free memory.
@@ -94,6 +123,11 @@ pub struct Engine {
     commands: Consumer<Command>,
     garbage: Producer<Garbage>,
     pub telemetry: Arc<Telemetry>,
+    perform: Perform,
+    repeater: Repeater,
+    sweep: SweepFilter,
+    /// Only the offline renderer asks for this.
+    pub(crate) tap: Option<Box<Tap>>,
     /// Rendered frames not yet handed out.
     block: [Block; 2],
     used: usize,
@@ -115,6 +149,7 @@ pub struct Remote {
 impl Engine {
     /// Build an engine for a project. Allocates everything it will ever need.
     pub fn new(p: &Project, rate: u32) -> (Self, Remote) {
+        let p = &*p.performed();
         let (ctx, crx) = RingBuffer::new(COMMAND_CAPACITY);
         let (gtx, grx) = RingBuffer::new(COMMAND_CAPACITY);
         let telemetry = Arc::new(Telemetry::default());
@@ -128,10 +163,14 @@ impl Engine {
         let mut tracks: Vec<_> = p.tracks.iter().map(|t| Some(Box::new(TrackRt::new(t, &assets, fr)))).collect();
         for (i, t) in tracks.iter_mut().enumerate() {
             if let Some(t) = t {
-                t.ch.set_gate(audible(p, i));
+                t.ch.snap_gate(audible(p, i));
                 t.ch.set_keys(p, &p.tracks[i].effects);
             }
         }
+        let perform = Perform::of(&p.performance);
+        let mut sweep = SweepFilter::default();
+        sweep.amount.snap(perform.filter);
+        sweep.resonance.snap(perform.resonance);
         let e = Self {
             rate,
             seq: Sequencer::new(rate),
@@ -145,6 +184,10 @@ impl Engine {
             commands: crx,
             garbage: gtx,
             telemetry: telemetry.clone(),
+            perform,
+            repeater: Repeater::new(fr),
+            sweep,
+            tap: None,
             block: [[0.0; QUANTUM]; 2],
             used: QUANTUM,
             last: [0.0; 2],
@@ -313,8 +356,11 @@ impl Engine {
                     self.discard(Garbage::Track(old));
                 }
             }
+            Command::Perform(p) => self.perform = p,
             Command::Panic => {
                 self.release_all();
+                self.repeater.clear();
+                self.sweep.clear();
                 self.tracks.iter_mut().flatten().chain(&mut self.preview).for_each(|t| t.silence());
                 self.returns.iter_mut().chain([&mut self.master]).for_each(|b| b.silence());
                 self.fade = self.last;
@@ -350,9 +396,10 @@ impl Engine {
             t.automate(at.and_then(|(p, tick)| Some((self.song.tracks.get(i)?.patterns.get(p)?, tick))));
         }
         self.events.clear();
+        let tick = self.seq.exact_position();
         self.seq.advance(&self.song, QUANTUM as u32, &mut self.events);
         let bpm = if playing { self.seq.tempo() } else { self.song.tempo };
-        let c = Ctx::new(self.rate, bpm.bpm());
+        let c = Ctx { tick, ..Ctx::new(self.rate, bpm.bpm()) };
 
         let (mut ml, mut mr) = ([0.0; QUANTUM], [0.0; QUANTUM]);
         let mut sends = [[[0.0; QUANTUM]; 2]; NUM_RETURNS];
@@ -379,6 +426,9 @@ impl Engine {
                 ml[k] += l[k];
                 mr[k] += r[k];
             }
+            if let Some(t) = self.tap.as_mut().and_then(|t| t.tracks.get_mut(i as usize)) {
+                *t = [l, r];
+            }
             if let Some(m) = tm.tracks.get(i as usize) {
                 m.l.set(t.ch.peak.l);
                 m.r.set(t.ch.peak.r);
@@ -391,9 +441,16 @@ impl Engine {
                 ml[k] += bl[k];
                 mr[k] += br[k];
             }
+            if let Some(t) = &mut self.tap {
+                t.returns[i] = [*bl, *br];
+            }
             tm.returns[i].l.set(bus.peak.l);
             tm.returns[i].r.set(bus.peak.r);
         }
+        self.repeater.process(&mut ml, &mut mr, &self.perform.repeat, &c);
+        self.sweep.amount.target = self.perform.filter;
+        self.sweep.resonance.target = self.perform.resonance;
+        self.sweep.process(&mut ml, &mut mr, c.rate);
         self.metronome(&mut ml, &mut mr);
         faults += u64::from(!self.master.process(&mut ml, &mut mr, &self.keys[0], None, &c));
         self.keys.swap(0, 1);
@@ -401,6 +458,9 @@ impl Engine {
         self.block = [ml, mr];
 
         let tm = &self.telemetry;
+        if tm.scope.wanted.load(Relaxed) {
+            tm.scope.feed(&ml, &mr, self.rate);
+        }
         tm.master.l.set(self.master.peak.l);
         tm.master.r.set(self.master.peak.r);
         if ml.iter().chain(&mr).any(|x| x.abs() > 1.0) {

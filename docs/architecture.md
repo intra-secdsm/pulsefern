@@ -5,7 +5,7 @@ pulsefern (window, binary)          render_cli (headless)
         |                                  |
       pf-ui -- pf-gen, pf-content          |
         |  \                               |
-        |   pf-project (files) ------------+
+        |   pf-project, pf-export (files) -+
    pf-audio-io (devices)                   |
         |                                  |
         +---------- pf-engine -------------+
@@ -23,7 +23,8 @@ pulsefern (window, binary)          render_cli (headless)
 | pf-instruments | Drum machine, the synthesizers, sampler and modulation matrix. See [sound.md](sound.md). |
 | pf-engine | Mixer graph, live synchronisation, offline renderer, telemetry. |
 | pf-audio-io | Output devices, callback statistics, silent fallback clock. |
-| pf-project | Packages, autosave, imports, WAV files. See [project-format.md](project-format.md). |
+| pf-project | Packages, autosave, imports, WAV and MIDI files. See [project-format.md](project-format.md). |
+| pf-export | Writes a mix or stems, for the window and the command line alike. |
 | pf-gen | Generation and mutation. See [generation.md](generation.md). |
 | pf-content | Factory presets, synthesized samples, genre starters. |
 | pf-ui | The editor, on egui. |
@@ -47,7 +48,20 @@ Every event carries its exact offset inside the block. Note-offs come before not
 the same sample.
 
 A parameter's value is chosen in this order: the note's lock, then automation, then the
-knob. The routes of the modulation matrix then move that value.
+knob with the macros added. The routes of the modulation matrix then move that value.
+
+## Performance controls
+
+Macros, the global filter and mutes are ordinary project data. What is being played on top
+is kept beside the project in `Live`, and `Live::apply` yields the project as it should
+sound. That is what the engine receives, so live playing, undo, saving and rendering share
+one path and macros cost nothing in the callback.
+
+The whole mix runs through beat repeat, then the global filter, then the metronome is added,
+then comes the master channel. The limiter is therefore always last.
+
+The oscilloscope reads the last 8,192 output frames. The callback stores them, thinned to at
+most 48 kHz, only while the display is visible. The Fourier transform runs in the window.
 
 ## Sidechains
 
@@ -61,7 +75,7 @@ constant delay of 0.7 ms makes the result independent of the order of the tracks
   what the engine has and sends only the differences.
 - **Audio callback.** Takes commands from a bounded queue and renders. Old snapshots,
   effects and samples go back through a second queue and are freed on the window thread.
-- **Workers.** Autosave, sample import, device scan and export.
+- **Workers.** Autosave, sample import, device scan, export and recording to a sample.
 
 If the command queue is full, `Syncer` keeps the change and tries again on the next frame.
 Meters and positions travel through atomics and may be overwritten.
@@ -87,6 +101,6 @@ contain their own unsafe code.
 
 ## Untrusted files
 
-Projects, presets, patterns and samples are treated as hostile input. Sizes, counts,
+Projects, presets, patterns, samples and MIDI files are treated as hostile input. Sizes, counts,
 compression ratios and names are limited before anything is allocated, and paths outside
 the package are refused. Loading never runs anything from a file.

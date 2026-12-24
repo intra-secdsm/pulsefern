@@ -137,6 +137,16 @@ impl Sequencer {
     pub fn position(&self) -> u64 {
         self.pos
     }
+    /// Song tick at the next sample to be produced, with its fraction, while
+    /// playback is running.
+    pub fn exact_position(&self) -> Option<f64> {
+        if !self.playing || self.count_in.is_some() {
+            return None;
+        }
+        let ahead = self.sample_q(self.pos.max(self.anchor_tick)) as f64 / (1u64 << 32) as f64 - self.now as f64;
+        let per_tick = self.rate as f64 * 60_000.0 / (PPQ as f64 * self.tempo.0 as f64);
+        Some(self.pos as f64 - ahead / per_tick)
+    }
     pub fn scene(&self) -> usize {
         self.scene
     }

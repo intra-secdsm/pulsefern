@@ -252,7 +252,8 @@ impl App {
             for note in pat.notes.iter().filter(|x| x.pitch == *pitch && x.start < pat.len_ticks()) {
                 let x = cells.left() + note.start as f32 / pat.step_ticks as f32 * cw;
                 let w = if drum { cw } else { note.len as f32 / pat.step_ticks as f32 * cw };
-                let pad = Rect::from_min_size(pos2(x, y), vec2(w.clamp(cw * 0.35, cells.right() - x), ch)).shrink(1.5);
+                let pad =
+                    Rect::from_min_size(pos2(x, y), vec2(w.max(cw * 0.35).min(cells.right() - x), ch)).shrink(1.5);
                 let glow = mix(mix(BG, color, 0.35), color, note.vel as f32 / 127.0);
                 let lit = playhead.is_some_and(|p| p >= note.start && p < note.start + pat.step_ticks);
                 let p = ui.painter();

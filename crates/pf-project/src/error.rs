@@ -29,6 +29,8 @@ pub enum ProjectError {
         path: PathBuf,
         reason: String,
     },
+    /// A MIDI file that cannot be used.
+    Midi(String),
     /// The preset plays samples that were not supplied along with it.
     NeedsSample(String),
     /// A pattern that does not suit the track it was imported to.
@@ -79,6 +81,7 @@ impl fmt::Display for ProjectError {
             Self::Audio { path, reason } => {
                 write!(f, "Could not import \"{}\": {reason}. WAV, FLAC, OGG and MP3 files are supported.", file(path))
             }
+            Self::Midi(why) => write!(f, "Could not read the MIDI file: {why}."),
             Self::NeedsSample(name) => {
                 write!(f, "\"{name}\" plays a sample that is not available, so it was not saved.")
             }

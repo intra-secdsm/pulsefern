@@ -9,7 +9,7 @@ use pf_model::*;
 const LEFT: f32 = 112.0;
 
 impl App {
-    fn section_start(&self, i: usize) -> u32 {
+    pub fn section_start(&self, i: usize) -> u32 {
         self.project().song[..i].iter().map(|s| s.bars * s.repeats).sum()
     }
     pub fn add_section(&mut self, scene: SceneId, kind: SectionKind) {
@@ -27,7 +27,7 @@ impl App {
             None => self.fail(format!("A song can have at most {MAX_SECTIONS} sections.")),
         }
     }
-    fn section_index(&self) -> Option<usize> {
+    pub fn section_index(&self) -> Option<usize> {
         let id = self.view.section?;
         self.project().song.iter().position(|s| s.id == id)
     }

@@ -71,7 +71,7 @@ fn diff_keys(out: &mut Vec<Command>, c: ChannelId, a: (&Project, &[Effect]), b: 
 
 impl Syncer {
     pub fn new(remote: Remote, project: &Project, rate: u32) -> Self {
-        Self { remote, last: project.clone(), rate }
+        Self { remote, last: project.performed().into_owned(), rate }
     }
     pub fn telemetry(&self) -> &Telemetry {
         &self.remote.telemetry
@@ -91,6 +91,7 @@ impl Syncer {
     /// nothing, when the queue lacks room; calling again later is enough.
     pub fn sync(&mut self, p: &Project) -> bool {
         self.collect();
+        let p = &*p.performed();
         let out = self.diff(p);
         if out.is_empty() {
             return true;
@@ -122,11 +123,13 @@ impl Syncer {
                 .tracks
                 .iter()
                 .zip(&keep)
-                .map(|(t, k)| match k {
+                .enumerate()
+                .map(|(i, (t, k))| match k {
                     Some(i) => Slot::Keep(*i),
                     None => {
                         let mut n = Box::new(TrackRt::new(t, &assets, fr));
                         n.ch.set_keys(p, &t.effects);
+                        n.ch.snap_gate(audible(p, i));
                         Slot::New(n)
                     }
                 })
@@ -170,6 +173,10 @@ impl Syncer {
                 n.set_keys(p, &b.effects);
                 out.push(Command::Bus(id, n));
             }
+        }
+        let perform = Perform::of(&p.performance);
+        if perform != Perform::of(&old.performance) {
+            out.push(Command::Perform(perform));
         }
         out
     }

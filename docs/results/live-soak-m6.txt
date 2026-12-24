@@ -1,0 +1,27 @@
+Changed settings, a missing device and a simulated loss (live_recovery):
+default: default_output at 48000 Hz, 256..256 frames, tick 1000, level 0.896, message None
+512 frames: default_output at 48000 Hz, 512..512 frames, tick 2375, level 0.504, message None
+128 frames at 44100 Hz: default_output at 48000 Hz, 1024..1024 frames, tick 3791, level 0.374, message Some("The device does not support 44100 Hz. Using the default output with its own settings instead.")
+a device that does not exist: default_output at 48000 Hz, 256..256 frames, tick 5093, level 0.688, message Some("No audio output device was found. Using the default output instead.")
+after losing the device: default_output at 48000 Hz, 256..256 frames, tick 6426, level 0.403, message Some("No audio output device was found. Using the default output instead.")
+
+Random edits, macros, filter, beat repeat, live mutes, presets, starters:
+default_output via PipeWire, 48000 Hz, 128..128 frames, 60 s, 22495 callbacks
+load p50 3.5 % p95 8.5 % p99 9.5 %, max 532 us
+missed deadlines 0, xruns 0, stream errors 0, realtime denied false
+heap operations in callback 0, dropped commands or events 0
+3732 interface frames, 0 over 33 ms, 528 random actions
+
+The same with another seed:
+default_output via PipeWire, 48000 Hz, 128..128 frames, 120 s, 45002 callbacks
+load p50 3.5 % p95 6.0 % p99 8.0 %, max 1118 us
+missed deadlines 0, xruns 0, stream errors 0, realtime denied false
+heap operations in callback 0, dropped commands or events 0
+7464 interface frames, 0 over 33 ms, 1133 random actions
+
+The same at 512 frames:
+default_output via PipeWire, 48000 Hz, 512..512 frames, 40 s, 3732 callbacks
+load p50 3.0 % p95 5.5 % p99 7.0 %, max 829 us
+missed deadlines 0, xruns 0, stream errors 0, realtime denied false
+heap operations in callback 0, dropped commands or events 0
+2476 interface frames, 0 over 33 ms, 387 random actions

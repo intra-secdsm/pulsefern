@@ -45,7 +45,8 @@ impl App {
 
     fn track_row(&mut self, ui: &mut Ui, i: usize, id: TrackId) {
         let Some(t) = self.project().track(id) else { return };
-        let (name, color, mute, solo) = (t.name.clone(), rgb(t.color), t.mute, t.solo);
+        let (name, color) = (t.name.clone(), rgb(t.color));
+        let (mute, solo) = self.shown_mute(t);
         let (vol, preset) = (t.strip[strip::VOLUME], t.instrument.preset.clone());
         let selected = self.view.track == id;
         let fill = if selected { Color32::from_rgb(47, 52, 62) } else { PANEL };
@@ -76,10 +77,10 @@ impl App {
                         });
                     }
                     if lamp(ui, "M", mute, WARN, "Mute").clicked() {
-                        self.doc.edit("Mute", |p| p.tracks[i].mute ^= true);
+                        self.toggle_mute(id, false);
                     }
                     if lamp(ui, "S", solo, GOOD, "Solo").clicked() {
-                        self.doc.edit("Solo", |p| p.tracks[i].solo ^= true);
+                        self.toggle_mute(id, true);
                     }
                 });
                 ui.horizontal(|ui| {
@@ -128,6 +129,10 @@ impl App {
             self.select_track(id);
             if ui.button("Rename").clicked() {
                 self.view.rename = Some((id.0, name.clone()));
+                ui.close();
+            }
+            if ui.button("Record to sample...").clicked() {
+                self.run(crate::actions::Action::Resample);
                 ui.close();
             }
             if ui.button("Duplicate").clicked() {

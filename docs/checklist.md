@@ -7,7 +7,7 @@
 | M3 Advanced editors | Done |
 | M4 Complete core product | Done, except for live audio on Windows and macOS |
 | M5 FM, wavetable, granular, modulation matrix, more effects | Done, except for a listening check of the new sounds |
-| M6 Stems, MIDI files, resampling, macros, performance controls | Not started |
+| M6 Stems, MIDI files, resampling, macros, performance controls | Done, except for a listening check |
 | M7 MIDI hardware | Not started |
 | M8 VST3 plugins | Not started |
 
@@ -23,7 +23,11 @@ Features that are not built do not appear in the program.
 - Grains and samples played far above their original pitch can alias, because recordings
   are not filtered before they are sped up.
 - FM modulation depth is reduced for high notes, so that they do not alias.
-- Export is limited to one hour of audio at a time.
+- One exported mix can last two hours at 48 kHz, or one at 96 kHz. Stems are limited only by
+  the 4 GB that a WAV file can hold.
+- Stems equal the mix only up to the master channel. See [Stems](performance.md#stems).
+- MIDI files hold notes, tempo and structure, but no sounds, locks or automation. Every
+  export and import lists what was left out.
 - On Linux, the sound server may run at a smaller buffer or another rate than requested.
   Settings shows what was received.
 - Packages are not signed by a registered developer.

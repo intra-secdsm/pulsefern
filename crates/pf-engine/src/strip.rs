@@ -63,6 +63,10 @@ impl Channel {
     pub fn set_gate(&mut self, open: bool) {
         self.gate.target = if open { 1.0 } else { 0.0 };
     }
+    /// The same without a fade, for a channel that has not sounded yet.
+    pub fn snap_gate(&mut self, open: bool) {
+        self.gate.snap(if open { 1.0 } else { 0.0 });
+    }
     pub fn set(&mut self, t: Target, v: f32) {
         match t {
             Target::Strip(i) => {

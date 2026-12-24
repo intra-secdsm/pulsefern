@@ -13,37 +13,65 @@ impl Drop for Temp {
     }
 }
 
+/// A file that replaces `path` only when [`Self::commit`] is called. Until
+/// then the data is in a temporary file beside it.
+pub struct Atomic {
+    path: PathBuf,
+    /// Dropped after `file`, because Windows cannot delete an open file.
+    file: Option<File>,
+    temp: Temp,
+}
+
+impl Atomic {
+    pub fn create(path: &Path) -> Result<Self, ProjectError> {
+        static SERIAL: AtomicU32 = AtomicU32::new(0);
+        let err = ProjectError::io("write", path);
+        // Follow a symbolic link so that the link itself survives.
+        let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+        let Some(name) = path.file_name() else {
+            return Err(err(std::io::ErrorKind::InvalidInput.into()));
+        };
+        let mut temp = std::ffi::OsString::from(".");
+        temp.push(name);
+        temp.push(format!(".{}-{}.tmp", std::process::id(), SERIAL.fetch_add(1, Relaxed)));
+        let temp = path.with_file_name(temp);
+        let file = OpenOptions::new().write(true).create_new(true).open(&temp).map_err(&err)?;
+        Ok(Self { path, file: Some(file), temp: Temp(temp) })
+    }
+    /// A second handle on the temporary file, to write through.
+    pub fn handle(&self) -> Result<File, ProjectError> {
+        let file = self.file.as_ref().ok_or_else(|| std::io::ErrorKind::NotFound.into());
+        file.and_then(File::try_clone).map_err(ProjectError::io("write", &self.path))
+    }
+    /// Call after every other handle has been flushed and dropped.
+    pub fn commit(mut self) -> Result<(), ProjectError> {
+        let err = ProjectError::io("write", &self.path);
+        if let Some(f) = self.file.take() {
+            f.sync_all().map_err(&err)?;
+        }
+        fs::rename(&self.temp.0, &self.path).map_err(&err)?;
+        std::mem::forget(self.temp);
+        // Persist the rename as well; directories cannot be synced on Windows.
+        #[cfg(unix)]
+        if let Some(Ok(d)) = self.path.parent().map(File::open) {
+            let _ = d.sync_all();
+        }
+        Ok(())
+    }
+}
+
 /// Replace `path` with whatever `write` produces, or leave it untouched if
 /// anything fails: the data reaches the disk before the old file is replaced.
 pub fn write_atomic<T>(
     path: &Path,
     write: impl FnOnce(&mut BufWriter<File>) -> Result<T, ProjectError>,
 ) -> Result<T, ProjectError> {
-    static SERIAL: AtomicU32 = AtomicU32::new(0);
-    let err = ProjectError::io("write", path);
-    // Follow a symbolic link so that the link itself survives.
-    let path = &fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
-    let Some(name) = path.file_name() else {
-        return Err(err(std::io::ErrorKind::InvalidInput.into()));
-    };
-    let mut temp = std::ffi::OsString::from(".");
-    temp.push(name);
-    temp.push(format!(".{}-{}.tmp", std::process::id(), SERIAL.fetch_add(1, Relaxed)));
-    let temp = path.with_file_name(temp);
-    let file = OpenOptions::new().write(true).create_new(true).open(&temp).map_err(&err)?;
-    let temp = Temp(temp);
-    let mut w = BufWriter::new(file);
+    let a = Atomic::create(path)?;
+    let mut w = BufWriter::new(a.handle()?);
     let out = write(&mut w)?;
-    w.flush().map_err(&err)?;
-    w.get_ref().sync_all().map_err(&err)?;
+    w.flush().map_err(ProjectError::io("write", path))?;
     drop(w);
-    fs::rename(&temp.0, path).map_err(&err)?;
-    std::mem::forget(temp);
-    // Persist the rename as well; directories cannot be synced on Windows.
-    #[cfg(unix)]
-    if let Some(Ok(d)) = path.parent().map(File::open) {
-        let _ = d.sync_all();
-    }
+    a.commit()?;
     Ok(out)
 }
 

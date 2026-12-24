@@ -19,7 +19,7 @@ pub fn open(p: Project) -> H {
     h
 }
 
-fn button(h: &mut H, at: Pos2, pressed: bool, modifiers: Modifiers) {
+pub fn button(h: &mut H, at: Pos2, pressed: bool, modifiers: Modifiers) {
     h.event_modifiers(
         egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers },
         modifiers,
@@ -132,7 +132,7 @@ fn every_panel_draws_for_every_instrument() {
     for i in 0..h.state().project().tracks.len() {
         let id = h.state().project().tracks[i].id;
         h.state_mut().select_track(id);
-        for b in [Bottom::Sound, Bottom::Mixer, Bottom::Hidden] {
+        for b in [Bottom::Sound, Bottom::Mixer, Bottom::Perform, Bottom::Hidden] {
             h.state_mut().view.bottom = b;
             h.run_steps(2);
             shot(&mut h, &format!("panel-{i}-{b:?}"));
@@ -146,7 +146,7 @@ fn every_panel_draws_for_every_instrument() {
 }
 
 /// Open the drop-down called `name` and take the entry `entry`.
-fn choose(h: &mut H, name: &str, entry: &str) {
+pub fn choose(h: &mut H, name: &str, entry: &str) {
     h.get_by_label(name).scroll_to_me();
     h.run_steps(20);
     h.get_by_label(name).click();
@@ -155,7 +155,7 @@ fn choose(h: &mut H, name: &str, entry: &str) {
     take(h, entry);
 }
 /// Click an entry of the open drop-down.
-fn take(h: &mut H, entry: &str) {
+pub fn take(h: &mut H, entry: &str) {
     h.get_by_role_and_label(egui::accesskit::Role::Button, entry).click();
     h.run_steps(3);
 }
@@ -221,6 +221,30 @@ fn notes_on_missing_drum_lanes_do_no_harm() {
         h.run_steps(3);
         shot(&mut h, &format!("missing-lanes-{e:?}"));
     }
+    // Moving a selection that reaches beyond the last lane stays in bounds.
+    h.state_mut().doc.edit("Note", |p| p.add_note(t, pat, Note::new(0, 4 * STEP, 0)));
+    show(&mut h, Editor::Roll);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    h.run_steps(2);
+    let grid = h.get_by_label("Piano roll notes").rect();
+    let from = pos2(grid.left() + 12.0, grid.bottom() - 7.0);
+    drag(&mut h, &[from, from + vec2(60.0, 0.0), from + vec2(60.0, -90.0)], Modifiers::NONE);
+    assert_eq!(h.state().pattern().unwrap().notes[0].start, STEP, "the note was caught and moved in time");
+    h.state().project().validate().unwrap();
+}
+
+/// The last step of a long pattern is narrow on screen, and a note may begin
+/// just before it ends.
+#[test]
+fn notes_at_the_very_end_of_long_patterns_are_drawn() {
+    let mut p = poly();
+    let (t, pat) = (p.tracks[0].id, p.tracks[0].patterns[0].id);
+    p.tracks[0].patterns[0].steps = 64;
+    p.add_note(t, pat, Note::new(64 * STEP - 1, STEP, 60));
+    let mut h = open(p);
+    for e in [Editor::Steps, Editor::Roll, Editor::Tracker, Editor::Song] {
+        show(&mut h, e);
+    }
 }
 
 #[test]
@@ -245,11 +269,11 @@ fn layout_settles() {
     assert_eq!(cell(&h, "Kick", 0).x, x, "the track panel must not creep");
 }
 
-fn key(h: &mut H, k: Key) {
+pub fn key(h: &mut H, k: Key) {
     h.key_press(k);
     h.run_steps(2);
 }
-fn show(h: &mut H, e: Editor) {
+pub fn show(h: &mut H, e: Editor) {
     h.state_mut().view.editor = e;
     h.run_steps(3);
 }
@@ -494,8 +518,7 @@ fn every_starter_works_in_every_view() {
                 scope.spawn(move || {
                     let o = pf_engine::RenderOptions { tail_seconds: 0.5, ..Default::default() };
                     let want = pf_engine::music_frames(p, &o) + 24_000;
-                    crate::export::render_to_file(p, &o, pf_project::WavFormat::Pcm24, &path, |_| true)
-                        .expect("export");
+                    pf_export::write_mix(p, &o, pf_project::WavFormat::Pcm24, &path, |_| true).expect("export");
                     let r = hound::WavReader::open(&path).expect("a WAV file");
                     let s = r.spec();
                     assert_eq!((s.channels, s.sample_rate, s.bits_per_sample), (2, 48_000, 24), "{}", p.name);
@@ -527,6 +550,14 @@ fn pictures_of_the_demo() {
     h.state_mut().browser.shelf = crate::browser::Shelf::Presets;
     h.run_steps(3);
     shot(&mut h, "demo-auto");
+    h.state_mut().view.editor = Editor::Steps;
+    h.state_mut().view.bottom = Bottom::Perform;
+    let mut at = Position::default();
+    (at.macros[0], at.macros[2], at.filter, at.division) = (0.6, 0.35, -0.35, 5);
+    let p = h.state().project().clone();
+    h.state_mut().live.set_position(&p, at);
+    h.run_steps(3);
+    shot(&mut h, "demo-perform");
     for (n, d) in [("welcome", Dialog::Welcome), ("export", Dialog::Export), ("details", Dialog::Details)] {
         h.state_mut().dialog = Some(d);
         h.run_steps(3);
@@ -589,7 +620,7 @@ fn live_soak() {
             let (nt, ns) = (app.project().tracks.len(), app.project().scenes.len());
             let track = pick(&mut rng, nt);
             app.select_track(app.project().tracks[track].id);
-            match pick(&mut rng, 10) {
+            match pick(&mut rng, 13) {
                 0 => app.select_scene(app.project().scenes[pick(&mut rng, ns)].id),
                 1 => {
                     let v = rng.unit();
@@ -615,6 +646,30 @@ fn live_soak() {
                     let preset = &all[pick(&mut rng, all.len())];
                     app.doc.edit("Preset", |p| p.tracks[track].instrument = preset.install(p));
                 }
+                9 => {
+                    let mut at = app.live.position(app.doc.project());
+                    at.set_axis(Axis::Macro(pick(&mut rng, MACROS) as u8), rng.unit());
+                    at.set_axis(Axis::Filter, 0.3 + 0.5 * rng.unit());
+                    at.division = pick(&mut rng, DIVISIONS.len()) as u8;
+                    at.gate = 0.3 + 0.7 * rng.unit();
+                    app.live.set_position(app.doc.project(), at);
+                    app.view.bottom = [Bottom::Perform, Bottom::Sound, Bottom::Mixer][pick(&mut rng, 3)];
+                }
+                10 => {
+                    app.view.latch ^= true;
+                    let t = app.project().tracks[track].clone();
+                    app.live.set_mute(&t, (rng.unit() < 0.3, false));
+                    if rng.unit() < 0.2 {
+                        app.live.reset();
+                    }
+                }
+                11 => {
+                    let place = Place::Track(app.view.track);
+                    let all = app.project().targets_at(place);
+                    let route = Route { place, target: all[pick(&mut rng, all.len())], amount: rng.unit() - 0.5 };
+                    let i = pick(&mut rng, MACROS);
+                    app.doc.edit("Route", |p| p.performance.set_route(i, route));
+                }
                 8 => {
                     let g = Genre::ALL[pick(&mut rng, Genre::ALL.len())];
                     if rng.unit() < 0.1 {
@@ -632,7 +687,7 @@ fn live_soak() {
             app.play(0);
         }
         h.step();
-        let p = h.state().project().clone();
+        let p = h.state().live.apply(h.state().project()).into_owned();
         h.state_mut().audio.update(&p);
         slow += u32::from(t.elapsed() > Duration::from_millis(33));
         frames += 1;
@@ -666,12 +721,14 @@ fn live_soak() {
 }
 
 /// T13: changes buffer, rate and device and loses the device while playing.
+/// `SOAK_LEVEL` sets how loud.
 #[test]
 #[ignore = "needs a sound card"]
 fn live_recovery() {
     use std::sync::atomic::Ordering::Relaxed;
     use std::time::{Duration, Instant};
-    let prefs = Prefs { show_welcome: false, monitor_db: -36.0, ..Default::default() };
+    let level = std::env::var("SOAK_LEVEL").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.016);
+    let prefs = Prefs { show_welcome: false, monitor_db: 20.0 * level.log10(), ..Default::default() };
     let mut app = App::with_project(pf_content::demo(), prefs);
     let before = app.project().clone();
     app.audio.open(&before);

@@ -133,8 +133,12 @@ impl PlaySong {
     }
     /// Sample position of a song tick when played from the top.
     pub fn song_sample(&self, tick: u64, rate: u32) -> u64 {
-        let (mut q, mut at) = (0u128, 0u64);
-        for &(t, _) in self.tempos.iter().filter(|t| t.0 > 0 && t.0 < tick) {
+        self.span(0, tick, rate)
+    }
+    /// Samples from one song tick to a later one.
+    pub fn span(&self, from: u64, tick: u64, rate: u32) -> u64 {
+        let (mut q, mut at) = (0u128, from);
+        for &(t, _) in self.tempos.iter().filter(|t| t.0 > from && t.0 < tick) {
             q += self.tempo_at(at).ticks_to_q32(t - at, rate);
             at = t;
         }

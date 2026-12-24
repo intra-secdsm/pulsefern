@@ -32,7 +32,7 @@ unique in the project. Musical positions and lengths are in ticks, 960 to a quar
 
 | Field | Meaning |
 |---|---|
-| `schema` | Format version, currently 2 |
+| `schema` | Format version, currently 3 |
 | `name`, `notes`, `genre` | Text |
 | `tempo` | Thousandths of a BPM: `120000` is 120 BPM. Range 40 to 300 BPM |
 | `sig` | `{num, den}` |
@@ -45,6 +45,7 @@ unique in the project. Musical positions and lengths are in ticks, 960 to a quar
 | `scenes` | `{id, name, slots}`; `slots` maps a track id to the pattern it plays. No entry means silence |
 | `song` | Sections in order: `{id, scene, kind, bars, repeats}` |
 | `tempo_marks` | `{bar, tempo}` in ascending order, for song playback |
+| `performance` | See below. Left out while nothing in it was changed |
 | `assets` | `{id, name, source, hash}`; `source` is a provenance note, never a path |
 | `next_id` | Counter for new ids, above every id in use |
 
@@ -58,6 +59,13 @@ parameter key to value. A `Sampler` or `Granular` names its audio in `sample`. A
 their default value. Missing parameters take their
 defaults and unknown ones are ignored, so adding a parameter needs no new schema version. Keys, ranges and defaults
 are listed in `crates/pf-model/src/params.rs`.
+
+**performance** is `{macros, x, y, position}`. `macros` has exactly eight entries `{name, routes}`, each with at most 16
+routes `{place, target, amount}`. `place` is `{"Track": id}`, `{"Return": 0 or 1}` or `"Master"`, `target` is as in the
+table below, and `amount` is the share of the knob's travel, from -1 to 1, that full macro adds. `x` and `y` name what
+the pad moves: `{"Macro": n}`, `"Filter"` or `"Resonance"`. `position` is where the controls rest:
+`{macros, filter, resonance, division, gate, fade}`, all from 0 to 1 except `filter`, from -1 (low-pass) to 1
+(high-pass), and `division`, an index into `DIVISIONS` in `params.rs`. Whether beat repeat is held is never stored.
 
 A **strip** is a list of eight numbers: volume (dB), pan, send A, send B, EQ low, EQ mid, EQ mid frequency, EQ high.
 
@@ -81,7 +89,8 @@ Because of these positions the parameter tables may only ever be extended at the
 A file with a higher `schema` than the program knows is refused with a request to update. Older files are upgraded in
 memory, one version at a time, by the functions in `STEPS` in `package.rs`, each of which turns the JSON of one
 version into the next. The file itself changes only when the user saves. Version 2 added the FM, wavetable and granular
-instruments, five effects and `key`; version 1 files need no changes. To introduce schema *n + 1*: raise
+instruments, five effects and `key`; version 1 files need no changes. Version 3 added `performance` and the beat repeat effect; version 2 files need no
+changes either. To introduce schema *n + 1*: raise
 `SCHEMA_VERSION`; the build then fails until `STEPS` has a function for schema *n*.
 
 ### Limits and checks
@@ -138,5 +147,13 @@ Version 1 of either still opens. Both are limited to 8 MB and refuse newer versi
 
 ## Exported audio
 
-Stereo PCM WAV, 16 or 24 bits. Full scale is ±32767 or ±8388607. Louder samples are clipped and counted. Optional
-dither is triangular with a peak of one step and comes from a fixed seed, so equal input gives equal files.
+Stereo WAV with 16 or 24-bit integers or 32-bit float. Full scale of the integers is ±32767 or ±8388607; louder samples
+are clipped and counted. Float keeps them. 16-bit exports are dithered: triangular, with a peak of one step and from a
+fixed seed, so equal input gives equal files. Files are written in pieces to a temporary name and appear only when
+complete.
+
+## MIDI files
+
+Written as format 1 with 960 ticks per quarter note: first a track with name, time signature, key, tempo and section
+markers, then one track per audible track. Read as format 0 or 1 with any ticks per quarter note, up to 8 MB. What is
+kept and what is lost is described in [performance.md](performance.md#midi-files).

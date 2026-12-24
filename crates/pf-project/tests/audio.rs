@@ -122,6 +122,34 @@ fn exported_wav_files_are_correct() {
 }
 
 #[test]
+fn files_written_in_pieces_are_complete_or_absent() {
+    let d = Dir::new("pieces");
+    let frames: Vec<[f32; 2]> = (0..5_000).map(|i| [(i as f32 * 0.05).sin() * 1.8, -0.25]).collect();
+    // Floating point keeps what is above full scale, bit for bit.
+    let path = d.at("f.wav");
+    let mut w = WavWriter::create(&path, 96_000, WavFormat::Float, false).unwrap();
+    for part in frames.chunks(777) {
+        w.write(part).unwrap();
+        assert!(!path.exists(), "nothing appears under the final name before it is done");
+    }
+    let r = w.finish().unwrap();
+    assert!(r.clipped == 0 && r.peak > 1.79);
+    let back = data(&path);
+    assert!(back.rate == 96_000 && back.frames == frames);
+    // In pieces or at once, the bytes are the same.
+    write_wav(&d.at("a.wav"), &frames, 48_000, WavFormat::Pcm16, true).unwrap();
+    let mut w = WavWriter::create(&d.at("b.wav"), 48_000, WavFormat::Pcm16, true).unwrap();
+    frames.chunks(100).for_each(|p| w.write(p).unwrap());
+    w.finish().unwrap();
+    assert!(std::fs::read(d.at("a.wav")).unwrap() == std::fs::read(d.at("b.wav")).unwrap());
+    // Giving up leaves nothing behind.
+    let mut w = WavWriter::create(&d.at("c.wav"), 48_000, WavFormat::Pcm24, false).unwrap();
+    w.write(&frames).unwrap();
+    drop(w);
+    assert_eq!(std::fs::read_dir(&d).unwrap().count(), 3);
+}
+
+#[test]
 fn export_clips_safely_and_dither_is_unbiased() {
     let d = Dir::new("clip");
     let path = d.at("a.wav");

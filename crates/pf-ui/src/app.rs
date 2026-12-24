@@ -23,6 +23,7 @@ pub enum Editor {
 pub enum Bottom {
     Sound,
     Mixer,
+    Perform,
     Generate,
     Hidden,
 }
@@ -40,6 +41,8 @@ pub enum Next {
     /// A genre starter, or the demo.
     Starter(Option<Genre>),
     Open(Option<PathBuf>),
+    /// A project made from a MIDI file, and what was lost on the way.
+    Imported(Box<(Project, Vec<String>)>),
     Quit,
 }
 
@@ -48,6 +51,14 @@ pub enum Dialog {
     Help,
     Welcome,
     Export,
+    Midi(Box<crate::export::MidiImport>),
+    Resample(crate::export::Resample),
+    /// Something finished, with details worth reading.
+    Report {
+        title: String,
+        intro: String,
+        lines: Vec<String>,
+    },
     Details,
     Unsaved(Next),
     Recover(PathBuf),
@@ -98,6 +109,15 @@ pub struct View {
     pub sized: bool,
     /// Previous instrument of a track, for comparing sounds.
     pub compare: Option<(TrackId, Instrument)>,
+    /// Macro whose destinations are shown.
+    pub macro_at: usize,
+    /// Beat repeat stays on without a button being held.
+    pub latch: bool,
+    pub display: crate::scope::Display,
+    /// The display was drawn in this frame and needs the audio thread's copy.
+    pub scope_shown: bool,
+    /// Levels of the spectrum as last drawn.
+    pub spectrum: Vec<f32>,
 }
 
 pub struct App {
@@ -105,6 +125,8 @@ pub struct App {
     pub audio: Audio,
     pub prefs: Prefs,
     pub view: View,
+    /// What is being performed on top of the project.
+    pub live: Live,
     pub dialog: Option<Dialog>,
     pub clip: Vec<Note>,
     toasts: Vec<(String, bool, Instant)>,
@@ -258,12 +280,18 @@ impl App {
             browser: true,
             sized: false,
             compare: None,
+            macro_at: 0,
+            latch: false,
+            display: Default::default(),
+            scope_shown: false,
+            spectrum: vec![],
         };
         Self {
             audio: Audio::new(prefs.audio(), prefs.monitor_gain()),
             doc: Doc::new(p),
             prefs,
             view,
+            live: Live::default(),
             dialog: None,
             clip: vec![],
             toasts: vec![],
@@ -337,6 +365,7 @@ impl App {
         }
         let ids: Vec<NoteId> = self.pattern().map(|p| p.notes.iter().map(|n| n.id).collect()).unwrap_or_default();
         self.view.sel.retain(|s| ids.contains(s));
+        self.live.prune(self.doc.project());
     }
 
     pub fn select_track(&mut self, t: TrackId) {
@@ -370,6 +399,10 @@ impl App {
 
     fn replace(&mut self, p: Project, path: Option<PathBuf>) {
         self.audio.send(Command::Stop);
+        self.abandon_recording();
+        self.live = Live::default();
+        self.view.latch = false;
+        self.view.macro_at = 0;
         self.doc = Doc::new(p);
         self.doc.path = path;
         self.view.scene = self.doc.project().scenes[0].id;
@@ -451,6 +484,15 @@ impl App {
                 if let Some(p) = self.dialog_for().pick_file() {
                     self.load(&p);
                 }
+            }
+            Next::Imported(x) => {
+                let (p, lost) = *x;
+                let notes = p.tracks.iter().flat_map(|t| &t.patterns).map(|x| x.notes.len()).sum();
+                self.replace(p, None);
+                self.doc.mark_unsaved();
+                self.set_song_mode(true);
+                self.view.editor = Editor::Song;
+                self.report_import(notes, lost);
             }
             Next::Quit => self.quitting = true,
         }
@@ -576,12 +618,7 @@ impl App {
                 }
             }
             Action::Mute | Action::Solo => {
-                let t = self.view.track;
-                self.doc.edit(a.name(), |p| {
-                    if let Some(t) = p.track_mut(t) {
-                        if a == Action::Mute { t.mute ^= true } else { t.solo ^= true }
-                    }
-                });
+                self.toggle_mute(self.view.track, a == Action::Solo);
             }
             Action::OctaveDown => self.view.octave = (self.view.octave - 1).max(0),
             Action::OctaveUp => self.view.octave = (self.view.octave + 1).min(8),
@@ -592,6 +629,19 @@ impl App {
             Action::ToggleBrowser => self.view.browser ^= true,
             Action::Record => self.view.record ^= true,
             Action::Export => self.dialog = Some(Dialog::Export),
+            Action::ImportMidi => {
+                if let Some(p) = rfd::FileDialog::new().add_filter("MIDI file", &["mid", "midi"]).pick_file() {
+                    self.open_midi(&p);
+                }
+            }
+            Action::Resample => {
+                self.dialog = Some(Dialog::Resample(crate::export::Resample { whole: false, tail: 1.0 }));
+            }
+            Action::Perform => {
+                let on = self.view.bottom == Bottom::Perform;
+                self.view.bottom = if on { Bottom::Sound } else { Bottom::Perform };
+            }
+            Action::Repeat => self.view.latch ^= true,
             Action::LockMode => self.view.lock_mode ^= true,
             Action::Help => self.dialog = Some(Dialog::Help),
         }
@@ -793,6 +843,9 @@ impl App {
             self.view.browser = window.x >= 1100.0;
         }
         self.shortcuts(&ctx);
+        // A held button switches the repeat back on while the panel is drawn.
+        self.live.repeating = self.view.latch;
+        self.view.scope_shown = false;
         self.piano_keys(&ctx);
         Panel::top("transport").show(ui, |ui| self.transport(ui));
         Panel::left("tracks")
@@ -815,6 +868,7 @@ impl App {
                 .show(ui, |ui| match self.view.bottom {
                     Bottom::Sound => self.sound(ui),
                     Bottom::Mixer => self.mixer(ui),
+                    Bottom::Perform => self.perform(ui),
                     Bottom::Generate => self.generator_panel(ui),
                     Bottom::Hidden => {}
                 });
@@ -822,6 +876,9 @@ impl App {
         CentralPanel::default().frame(Frame::new().fill(theme::BG).inner_margin(8.0)).show(ui, |ui| self.editor(ui));
         self.dialogs(&ctx);
         self.export_progress(&ctx);
+        if !self.view.scope_shown {
+            self.audio.stop_scope();
+        }
         self.show_toasts(&ctx);
 
         let held = ctx.input(|i| i.pointer.any_down());
@@ -845,7 +902,7 @@ impl eframe::App for App {
             }
         }
         self.frame(ui);
-        self.audio.update(self.doc.project());
+        self.audio.update(&self.live.apply(self.doc.project()));
         self.autosave();
         if self.quitting {
             ctx.send_viewport_cmd(ViewportCommand::Close);

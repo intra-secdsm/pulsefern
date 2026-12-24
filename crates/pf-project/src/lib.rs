@@ -1,5 +1,5 @@
 //! Everything Pulsefern reads from or writes to disk: project packages,
-//! samples, WAV export, crash recovery, and the user's presets and patterns.
+//! samples, WAV export, MIDI files, crash recovery, and the user's presets and patterns.
 //!
 //! Every file is treated as untrusted. Sizes are checked while reading, never
 //! taken from headers, and [`pf_model::Project::validate`] has the last word.
@@ -8,6 +8,7 @@ mod asset;
 mod disk;
 mod error;
 mod import;
+mod midi;
 mod package;
 mod user;
 mod wav;
@@ -15,9 +16,10 @@ mod wav;
 pub use asset::{make_asset, sha256_hex};
 pub use error::ProjectError;
 pub use import::import_sample;
+pub use midi::*;
 pub use package::{Loaded, load, save, save_folder};
 pub use user::*;
-pub use wav::{WavFormat, WavReport, write_wav};
+pub use wav::{WavFormat, WavReport, WavWriter, write_wav};
 
 /// File name extension of a project package.
 pub const EXTENSION: &str = "pulsefern";

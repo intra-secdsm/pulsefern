@@ -42,7 +42,8 @@ impl App {
                 let dt = dt.clamp(-first, i64::max(len - 1 - last, 0));
                 let lo = d.notes.iter().map(|n| n.pitch as i32).min().unwrap_or(0);
                 let hi = d.notes.iter().map(|n| n.pitch as i32).max().unwrap_or(0);
-                let dp = dp.clamp(-lo, top - hi);
+                // Notes may sit on drum lanes that no longer exist, above the top.
+                let dp = dp.clamp(-lo, i32::max(top - hi, -lo));
                 self.drag_pattern(50, "Move notes", |p| {
                     for o in &d.notes {
                         if let Some(n) = p.note_mut(o.id) {

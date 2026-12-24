@@ -391,8 +391,35 @@ impl Score {
                 self.errors.push(format!("{} has no patterns", t.name));
             }
         }
+        add_macros(&mut self.p);
         (self.p, self.errors)
     }
+}
+
+/// Four macros that suit any song, so that the Perform tab is ready to play.
+/// They rest at zero and change nothing until they are turned.
+fn add_macros(p: &mut Project) {
+    let set = |p: &mut Project, i: usize, name: &str, to: &mut dyn FnMut(&Track) -> Option<(Target, f32)>| {
+        let routes: Vec<Route> = p
+            .tracks
+            .iter()
+            .filter_map(|t| to(t).map(|(target, amount)| Route { place: Place::Track(t.id), target, amount }))
+            .take(MAX_ROUTES)
+            .collect();
+        p.performance.macros[i] = Macro { name: name.into(), routes };
+    };
+    let drums = |t: &Track| t.instrument.is_drum();
+    let strip = |i: usize| Target::Strip(i as u8);
+    set(p, 0, "Open", &mut |t| t.instrument.kind.cutoff_param().map(|i| (Target::Inst(i as u16), 0.3)));
+    // Bass and drums stay mostly dry, or the low end would blur.
+    let bass = |t: &Track| {
+        let notes = t.patterns.iter().flat_map(|p| &p.notes);
+        let (sum, n) = notes.fold((0, 0), |(s, n), x| (s + x.pitch as usize, n + 1));
+        t.instrument.kind == InstrumentKind::Bass && sum < 45 * n
+    };
+    set(p, 1, "Space", &mut |t| (!bass(t)).then(|| (strip(strip::SEND_A), if drums(t) { 0.2 } else { 0.5 })));
+    set(p, 2, "Echo", &mut |t| (!bass(t) && !drums(t)).then(|| (strip(strip::SEND_B), 0.5)));
+    set(p, 3, "No lows", &mut |t| (drums(t) || bass(t)).then(|| (strip(strip::EQ_LOW), -1.0)));
 }
 
 /// The most recently added track. Pattern methods act on its latest pattern.

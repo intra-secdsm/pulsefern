@@ -6,6 +6,7 @@ pub mod env;
 pub mod filter;
 pub mod fx;
 pub mod osc;
+pub mod perform;
 pub mod smooth;
 pub mod space;
 
@@ -15,6 +16,7 @@ pub use env::*;
 pub use filter::*;
 pub use fx::*;
 pub use osc::*;
+pub use perform::*;
 pub use smooth::*;
 pub use space::*;
 
@@ -28,11 +30,13 @@ pub struct Ctx {
     pub rate: f32,
     /// Samples per musical tick at the current tempo.
     pub tick_len: f32,
+    /// Song tick at the start of this block, with fraction, while playing.
+    pub tick: Option<f64>,
 }
 
 impl Ctx {
     pub fn new(rate: u32, bpm: f64) -> Self {
-        Self { rate: rate as f32, tick_len: (rate as f64 * 60.0 / (bpm * pf_model::PPQ as f64)) as f32 }
+        Self { rate: rate as f32, tick_len: (rate as f64 * 60.0 / (bpm * pf_model::PPQ as f64)) as f32, tick: None }
     }
 }
 

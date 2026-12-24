@@ -60,6 +60,7 @@ enum Unit {
     Crusher(Crusher),
     Width(Width),
     Sidechain(Sidechain),
+    Repeat(Repeater),
 }
 
 /// An insert effect with smoothed parameters, wet/dry mix and click-free bypass.
@@ -91,6 +92,7 @@ impl FxUnit {
             EffectKind::Crusher => Unit::Crusher(Crusher::default()),
             EffectKind::Width => Unit::Width(Width::default()),
             EffectKind::Sidechain => Unit::Sidechain(Sidechain::default()),
+            EffectKind::Repeat => Unit::Repeat(Repeater::new(rate)),
         };
         let mut s = [Smooth::default(); MAX_FX_PARAMS];
         for (s, v) in s.iter_mut().zip(params) {
@@ -133,6 +135,7 @@ impl FxUnit {
             Unit::Crusher(u) => *u = Crusher::default(),
             Unit::Width(u) => *u = Width::default(),
             Unit::Sidechain(u) => *u = Sidechain::default(),
+            Unit::Repeat(u) => u.clear(),
         }
     }
 
@@ -186,6 +189,10 @@ impl FxUnit {
             Unit::Crusher(u) => u.process(l, r, &p, self.rate),
             Unit::Width(u) => u.process(l, r, &p, self.rate),
             Unit::Sidechain(u) => u.process(l, r, key, &p, self.rate),
+            Unit::Repeat(u) => {
+                let ticks = pf_model::DIVISIONS[(p[1] as usize).min(pf_model::DIVISIONS.len() - 1)].1;
+                u.process(l, r, &Repeat { on: p[0] >= 0.5, ticks, gate: p[2], fade: p[3] }, c);
+            }
         }
         if has_mix && (mix.0 != 1.0 || mix.1 != 0.0) {
             blend(&dl, l, mix);

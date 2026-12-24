@@ -2,9 +2,9 @@
 use crate::fixtures;
 use crate::host;
 use crate::trace::{Ev, Rig, ons, pcm_hash, play};
-use pf_engine::{RenderOptions, music_frames, render};
+use pf_engine::{RenderOptions, music_frames, render, render_stems};
 use pf_model::*;
-use pf_project::{WavFormat, import_sample, write_wav};
+use pf_project::{MidiNote, MidiScope, WavFormat, export_midi, import_sample, read_midi, write_wav};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
@@ -233,7 +233,53 @@ fn check_wav(path: &std::path::Path, frames: &[[f32; 2]]) -> Result<f32, String>
     Ok(peak)
 }
 
-const NOT_RUN: [(&str, &str); 11] = [
+/// Milestone 6: stems add up to the mix, and a MIDI file brings the notes back.
+/// The digital engines of milestone 5 are covered by `cargo test`.
+fn t16() -> Check {
+    let p = fixtures::open("reference")?.project;
+    let o = RenderOptions { rate: RATE, tail_seconds: 1.0, ..Default::default() };
+    let whole = render(&p, &o, |_| true).ok_or("render stopped")?;
+    let (mut at, mut worst, mut mix) = (0usize, 0.0f32, vec![]);
+    let s = render_stems(
+        &p,
+        &o,
+        |_| true,
+        |part| {
+            for i in 0..part.mix.len() {
+                for c in 0..2 {
+                    let sum: f32 = part.tracks.iter().chain(part.returns).map(|t| t[i][c]).sum();
+                    worst = worst.max((sum - part.mix[i][c]).abs());
+                }
+            }
+            at += part.mix.len();
+            mix.extend_from_slice(part.mix);
+            true
+        },
+    )
+    .ok_or("stem render stopped")?;
+    // This fixture's master channel is neutral, so the sum has to be the mix.
+    ensure!(at as u64 == s.total_frames && mix == whole.frames, "the stem render gives another mix");
+    ensure!(worst < 1e-5, "stems differ from the mix by {worst}");
+
+    let text = |e: pf_project::ProjectError| e.to_string();
+    let first = export_midi(&p, MidiScope::Song, true).map_err(text)?;
+    let file = read_midi(&first.bytes).map_err(text)?;
+    let (q, lost) = file.to_project(|_, k| Instrument::new(k));
+    ensure!(lost.is_empty(), "lost on import: {lost:?}");
+    ensure!((q.tempo, q.sig, q.tracks.len()) == (p.tempo, p.sig, p.tracks.len()), "tempo, metre or tracks changed");
+    let again = export_midi(&q, MidiScope::Song, true).map_err(text)?;
+    let notes = |b: &[u8]| -> Result<Vec<Vec<MidiNote>>, String> {
+        Ok(read_midi(b).map_err(text)?.tracks.into_iter().map(|t| t.notes).collect())
+    };
+    ensure!(notes(&again.bytes)? == notes(&first.bytes)?, "notes changed in the MIDI round trip");
+    let parts = p.tracks.len() + p.returns.len();
+    Ok((
+        format!("{parts} stems equal the mix within {worst:.1e}; {} notes survive a MIDI round trip", first.notes),
+        json!({ "stems": parts, "largest_difference": worst, "midi_notes": first.notes, "midi_bytes": first.bytes.len() }),
+    ))
+}
+
+const NOT_RUN: [(&str, &str); 10] = [
     ("T01", "clean build and lints: run cargo build, clippy and fmt"),
     ("T06", "cross-view integrity: see cargo test -p pf-ui"),
     ("T07", "deterministic generation: see cargo test -p pf-gen"),
@@ -244,13 +290,12 @@ const NOT_RUN: [(&str, &str); 11] = [
     ("T13", "device recovery: see live_recovery in pf-ui, which needs a sound card"),
     ("T14", "real-time stress: see live_soak in pf-ui and the benchmark command"),
     ("T15", "UI behaviour: see cargo test -p pf-ui"),
-    ("T16", "extensions: M5 engines, see cargo test -p pf-instruments --test digital; M6 to M8 are not built"),
 ];
 
 /// Run the checks, print a table, and return the report and overall success.
 pub fn verify() -> (Value, bool) {
     type Run = fn() -> Check;
-    let checks: [(&str, Run); 5] = [("T02", t02), ("T03", t03), ("T04", t04), ("T05", t05), ("T12", t12)];
+    let checks: [(&str, Run); 6] = [("T02", t02), ("T03", t03), ("T04", t04), ("T05", t05), ("T12", t12), ("T16", t16)];
     let mut rows: Vec<(&str, &str, String, Value)> = checks
         .into_iter()
         .map(|(id, f)| match f() {

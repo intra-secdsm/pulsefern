@@ -1,10 +1,11 @@
+use crate::performance::remap_target;
 use crate::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 /// Bumped whenever the manifest changes incompatibly.
-pub const SCHEMA_VERSION: u32 = 2;
+pub const SCHEMA_VERSION: u32 = 3;
 
 pub const MAX_TRACKS: usize = 32;
 pub const MAX_PATTERNS: usize = 256;
@@ -155,20 +156,10 @@ impl Track {
     /// Remap lock and automation targets after inserts are moved or removed.
     /// `map[old]` is the new position, or `None` when the effect is gone.
     pub fn remap_fx(&mut self, map: &[Option<u8>]) {
-        let fix = |t: &mut Target| match t {
-            Target::Fx { slot, .. } => match map.get(*slot as usize).copied().flatten() {
-                Some(n) => {
-                    *slot = n;
-                    true
-                }
-                None => false,
-            },
-            _ => true,
-        };
         for p in &mut self.patterns {
-            p.automation.retain_mut(|a| fix(&mut a.target));
+            p.automation.retain_mut(|a| remap_target(&mut a.target, map));
             for n in &mut p.notes {
-                n.locks.retain_mut(|l| fix(&mut l.target));
+                n.locks.retain_mut(|l| remap_target(&mut l.target, map));
             }
         }
     }
@@ -254,6 +245,8 @@ pub struct Project {
     pub song: Vec<Section>,
     pub tempo_marks: Vec<TempoMark>,
     pub assets: Vec<Asset>,
+    #[serde(default, skip_serializing_if = "Performance::is_default")]
+    pub performance: Performance,
     next_id: u64,
 }
 
@@ -297,6 +290,7 @@ impl Project {
             song: vec![],
             tempo_marks: vec![],
             assets: vec![],
+            performance: Performance::default(),
             next_id: 1,
         };
         let r = Effect::new(SlotId(p.fresh()), EffectKind::Reverb).with("mix", 1.0);
@@ -348,6 +342,7 @@ impl Project {
 
     pub fn remove_track(&mut self, id: TrackId) {
         self.tracks.retain(|t| t.id != id);
+        self.performance.drop_track(id);
         for s in &mut self.scenes {
             s.slots.remove(&id);
         }
@@ -426,6 +421,68 @@ impl Project {
         c.name = next_name(&c.name, &track.patterns);
         track.patterns.push(c);
         Some(new)
+    }
+
+    /// Add a recording of `source`, or of the whole scene, as a new sampler
+    /// track that takes the place of the original in `scene`. The recorded
+    /// tracks keep their patterns, which can be chosen again at any time, and
+    /// other scenes do not change.
+    pub fn add_recording(&mut self, scene: SceneId, source: Option<TrackId>, mut asset: Asset) -> Option<TrackId> {
+        if self.tracks.len() >= MAX_TRACKS || self.assets.len() >= MAX_ASSETS {
+            return None;
+        }
+        let slots = &self.scene(scene)?.slots;
+        let mut pat = match source {
+            Some(t) => {
+                let p = self.track(t)?.pattern(*slots.get(&t)?)?;
+                Pattern::new(PatternId(0), "A", p.steps).with_grid(p.step_ticks)
+            }
+            None => {
+                let steps = self.scene_bars(scene) * self.sig.bar_ticks() / STEP;
+                Pattern::new(PatternId(0), "A", steps.min(MAX_STEPS))
+            }
+        };
+        asset.id = AssetId(self.fresh());
+        let mut i = Instrument::new(InstrumentKind::Sampler);
+        i.preset = asset.name.clone();
+        i.sample = Some(asset.id);
+        i.params[sampler::VELOCITY] = 0.0;
+        // Notes sound to the end of the recording, over the next pass.
+        let mut n = Note::new(0, pat.len_ticks(), i.params[sampler::ROOT] as u8);
+        n.id = NoteId(self.fresh());
+        pat.id = PatternId(self.fresh());
+        pat.notes.push(n);
+        let id = TrackId(self.fresh());
+        let from = source.and_then(|t| self.track(t));
+        let mut strip = defaults(STRIP);
+        if let Some(t) = from {
+            // The recording is dry, so the returns have to be fed again.
+            for s in [strip::SEND_A, strip::SEND_B] {
+                strip[s] = t.strip[s];
+            }
+        }
+        let at = source.and_then(|t| self.tracks.iter().position(|x| x.id == t)).map_or(self.tracks.len(), |i| i + 1);
+        let track = Track {
+            id,
+            name: asset.name.clone(),
+            color: from.map_or(TRACK_COLORS[self.tracks.len() % TRACK_COLORS.len()], |t| t.color),
+            instrument: i,
+            effects: vec![],
+            strip,
+            mute: false,
+            solo: false,
+            arp: Arp::default(),
+            scale_lock: false,
+            gen_lock: false,
+            patterns: vec![pat],
+        };
+        let pid = track.patterns[0].id;
+        self.tracks.insert(at, track);
+        self.assets.push(asset);
+        let slots = &mut self.scene_mut(scene)?.slots;
+        slots.retain(|t, _| source.is_some_and(|s| s != *t));
+        slots.insert(id, pid);
+        Some(id)
     }
 
     /// How many scenes use a pattern.
@@ -588,6 +645,7 @@ impl Project {
                 return err("song section length out of range".into());
             }
         }
+        self.performance.check(self)?;
         let max_note =
             self.tracks.iter().flat_map(|t| &t.patterns).flat_map(|p| &p.notes).map(|n| n.id.0).max().unwrap_or(0);
         if self.next_id <= max_id.max(max_note) {

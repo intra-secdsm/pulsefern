@@ -12,10 +12,12 @@ workspace = true
 
 [dependencies]
 pf-model.workspace = true
+pf-sequencer.workspace = true
 serde.workspace = true
 # Exact float parsing: the default can be off by one unit in the last place.
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 hound.workspace = true
+midly.workspace = true
 symphonia.workspace = true
 directories.workspace = true
 sha2.workspace = true

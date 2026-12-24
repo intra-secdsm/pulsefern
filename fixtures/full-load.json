@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "name": "Fixture: full-load",
   "notes": "Eight busy tracks with inserts, two sends and a master limiter, for real-time load (fixture version 2)",
   "genre": "",

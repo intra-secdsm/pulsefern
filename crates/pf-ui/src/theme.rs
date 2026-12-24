@@ -11,6 +11,7 @@ pub const ACCENT: Color32 = Color32::from_rgb(255, 176, 59);
 pub const GOOD: Color32 = Color32::from_rgb(96, 211, 132);
 pub const WARN: Color32 = Color32::from_rgb(255, 199, 64);
 pub const BAD: Color32 = Color32::from_rgb(255, 92, 92);
+pub const MACRO: Color32 = Color32::from_rgb(110, 190, 255);
 pub const LOCK: Color32 = Color32::from_rgb(255, 120, 200);
 
 pub fn rgb(c: [u8; 3]) -> Color32 {

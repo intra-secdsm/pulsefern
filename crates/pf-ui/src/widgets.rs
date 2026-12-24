@@ -12,6 +12,10 @@ pub struct KnobMark {
     pub automated: bool,
     /// Moved by a route of the modulation matrix.
     pub modulated: bool,
+    /// Where performance macros currently put it.
+    pub moved: Option<f32>,
+    /// Show the value where the name would be, which stands elsewhere.
+    pub named: bool,
 }
 
 pub struct KnobResult {
@@ -114,10 +118,16 @@ pub fn knob(ui: &mut Ui, spec: &ParamSpec, value: f32, color: Color32, mark: Kno
     if mark.modulated {
         p.circle_filled(pos2(rect.left() + 7.0, rect.top() + 6.0), 3.0, GOOD);
     }
+    if let Some(m) = mark.moved {
+        // A second pointer outside the ring: the knob as the macro has it.
+        let a = PI * (0.75 + 1.5 * spec.to_norm(m));
+        let dir = vec2(a.cos(), a.sin());
+        p.line_segment([c + dir * 16.0, c + dir * 23.0], Stroke::new(3.0, MACRO));
+    }
     if r.has_focus() {
         p.rect_stroke(rect, 4.0, Stroke::new(1.0, ACCENT), StrokeKind::Inside);
     }
-    let text = if hot { spec.format(changed.unwrap_or(shown)) } else { short(spec) };
+    let text = if hot || mark.named { spec.format(changed.unwrap_or(shown)) } else { short(spec) };
     let g = p.layout(text, FontId::proportional(10.5), if hot { TEXT } else { DIM }, size.x);
     let g_pos = pos2(c.x - g.size().x * 0.5, rect.top() + 45.0);
     p.with_clip_rect(rect.expand(2.0)).galley(g_pos, g, TEXT);
@@ -139,7 +149,12 @@ pub fn choice(ui: &mut Ui, spec: &ParamSpec, value: f32, mark: KnobMark) -> Knob
         .allocate_ui_with_layout(vec2(width, 68.0), Layout::top_down(Align::Min), |ui| {
             ui.set_min_size(vec2(width, 68.0));
             ui.add_space(8.0);
-            ui.label(RichText::new(short(spec)).size(10.5).color(if mark.lock.is_some() { LOCK } else { DIM }));
+            let ink = match (mark.lock, mark.moved) {
+                (Some(_), _) => LOCK,
+                (_, Some(_)) => MACRO,
+                _ => DIM,
+            };
+            ui.label(RichText::new(short(spec)).size(10.5).color(ink));
             if spec.labels.len() == 2 {
                 let on = shown >= 0.5;
                 let b = ui.selectable_label(on, spec.labels[usize::from(on)]);

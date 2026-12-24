@@ -21,15 +21,15 @@ impl App {
             ui.horizontal_top(|ui| {
                 for i in 0..self.project().tracks.len() {
                     let t = &self.project().tracks[i];
-                    let (id, name, color, v, m, s) =
-                        (t.id, t.name.clone(), rgb(t.color), t.strip.clone(), t.mute, t.solo);
+                    let (id, name, color, v) = (t.id, t.name.clone(), rgb(t.color), t.strip.clone());
+                    let (m, s) = self.shown_mute(t);
                     self.channel(ui, ChannelId::Track(i as u16), id.0, &name, color, &v, h, |app, ui| {
                         ui.horizontal(|ui| {
                             if lamp(ui, "M", m, WARN, "Mute").clicked() {
-                                app.doc.edit("Mute", |p| p.tracks[i].mute ^= true);
+                                app.toggle_mute(id, false);
                             }
                             if lamp(ui, "S", s, GOOD, "Solo").clicked() {
-                                app.doc.edit("Solo", |p| p.tracks[i].solo ^= true);
+                                app.toggle_mute(id, true);
                             }
                         });
                     });
@@ -102,9 +102,13 @@ impl App {
                             );
                             extra(self, ui);
                         });
+                        let place = self.place(c);
                         let mut one = |ui: &mut Ui, i: usize| {
-                            let r = knob(ui, &STRIP[i], v[i], color, KnobMark::default());
+                            let target = Target::Strip(i as u8);
+                            let moved = self.moved(place, target, &STRIP[i], v[i]);
+                            let r = knob(ui, &STRIP[i], v[i], color, KnobMark { moved, ..Default::default() });
                             out.push((i, r.changed));
+                            r.response.context_menu(|ui| self.macro_menu(ui, place, target));
                         };
                         ui.vertical(|ui| {
                             one(ui, strip::PAN);

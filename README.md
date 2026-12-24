@@ -16,20 +16,26 @@ written in Rust, needs no internet connection and collects no data.
 - **Three views of the same notes**: step editor, piano roll and [tracker](docs/tracker.md).
 - **Per-note control**: chance, ratchets, timing, slides, and a lock for almost any knob.
 - **Different lengths per track**, swing, scales, an arpeggiator and automation lanes.
-- **Mixer** with thirteen effects, sidechain compression, two sends and a master limiter.
+- **Mixer** with fourteen effects, sidechain compression, two sends and a master limiter.
 - **Scenes and song mode** with sections, repeats and tempo changes.
+- **Performance controls**: eight macros, an XY pad, a filter and beat repeat over the whole
+  mix, live mutes, and a waveform and spectrum display. Nothing sticks until you save it.
+- **Resampling**: turn a track or a whole scene into a sample and play on with it.
 - **A generator** for drums, bass, chords and melody. It follows genre rules on your
   computer. Ideas play at once, but your version changes only when you press *Keep*.
-- **Files**: portable projects with their samples inside, autosave with recovery, and
-  16 or 24-bit WAV export.
+- **Files**: portable projects with their samples inside, autosave with recovery,
+  WAV export of the mix or of every track, and MIDI files in and out.
 
-Stems, MIDI and plugins are planned but not built.
+![The Perform tab](docs/images/perform.png)
+
+MIDI hardware and plugins are planned but not built.
 See the [checklist](docs/checklist.md).
 
 ## Start
 
-Download a package from the latest successful run under *Actions* (you need to
-be signed in to GitHub), unpack it and start `pulsefern`. The builds are not signed by a registered developer, so Windows and macOS warn on the first
+Download the package for your system from the
+[latest release](https://github.com/intra-secdsm/pulsefern/releases/latest), unpack it and
+start `pulsefern`. The builds are not signed by a registered developer, so Windows and macOS warn on the first
 start:
 
 - **Windows:** choose *More info*, then *Run anyway*.
@@ -55,7 +61,8 @@ sudo apt install clang cmake libasound2-dev libjack-jackd2-dev libpipewire-0.3-d
 4. Press **F2** for the piano roll and **F3** for the tracker. They show the same notes.
 5. Open **Generate** at the bottom, press *Generate this track*, then *Keep* or *Discard*.
 6. Press **F4**, add a section and choose **Song** at the top to play the arrangement.
-7. Export it with **Ctrl+E**.
+7. Press **F5** and drag the XY pad while it plays. Hold *1/8* to repeat a beat.
+8. Export the mix, stems or a MIDI file with **Ctrl+E**.
 
 To hear the newer instruments, add an FM, wavetable or granular track with **+ Add** and
 click through its sounds under *Presets*.
@@ -69,6 +76,8 @@ in Settings.
 
 ```sh
 cargo run --release --bin render_cli -- render --project song.pulsefern --output song.wav --sample-rate 48000 --seed 42
+cargo run --release --bin render_cli -- stems --project song.pulsefern --output folder
+cargo run --release --bin render_cli -- midi-export --project song.pulsefern --output song.mid
 cargo run --release --bin render_cli -- benchmark --fixture reference --sample-rate 48000 --block-size 128 --seed 42 --json bench.json
 cargo run --release --bin render_cli -- verify --json acceptance.json
 ```
@@ -96,6 +105,7 @@ Set `SOAK_SECONDS=600` for the full stress test. Results are in the
 - [Presets, samples and starters](docs/content.md)
 - [Synthesizers, modulation and effects](docs/sound.md)
 - [Tracker reference](docs/tracker.md)
+- [Performing, exporting and MIDI](docs/performance.md)
 
 ## License
 

@@ -196,6 +196,19 @@ impl Audio {
         let t = self.telemetry()?;
         t.playing.load(Relaxed).then(|| t.track_tick.get(track).map(|v| v.load(Relaxed))).flatten()
     }
+    /// The latest output for display, or `None` when audio is not running.
+    /// Asking for it keeps the audio thread supplying it.
+    pub fn scope(&self, out: &mut [[f32; 2]]) -> Option<u32> {
+        let s = &self.telemetry()?.scope;
+        s.wanted.store(true, Relaxed);
+        s.latest(out);
+        Some(s.rate())
+    }
+    pub fn stop_scope(&self) {
+        if let Some(t) = self.telemetry() {
+            t.scope.wanted.store(false, Relaxed);
+        }
+    }
     pub fn level(&self, c: ChannelId) -> (f32, f32) {
         let m = self.telemetry().and_then(|t| match c {
             ChannelId::Track(i) => t.tracks.get(i as usize),

@@ -98,6 +98,13 @@ pub fn full() -> Project {
         p.song.push(Section { id, scene: p.scenes[i].id, kind, bars: 1, repeats: 1 + i as u32 });
     }
     p.tempo_marks.push(TempoMark { bar: 1, tempo: Tempo(141_007) });
+    let place = Place::Track(p.tracks[1].id);
+    let f = &mut p.performance;
+    f.macros[1].name = "Süd".into();
+    assert!(f.set_route(1, Route { place, target: Target::Inst(3), amount: -0.3 }));
+    assert!(f.set_route(7, Route { place: Place::Return(1), target: Target::Fx { slot: 0, param: 1 }, amount: 0.7 }));
+    (f.x, f.y) = (Axis::Macro(1), Axis::Filter);
+    f.position = Position { macros: [0.1; MACROS], filter: -0.2, resonance: 0.3, division: 5, gate: 0.6, fade: 0.4 };
     p.validate().unwrap();
     p
 }

@@ -115,7 +115,10 @@ fn t12_renders_repeat_exactly_and_ignore_block_size() {
     for block in [127, 256, 512, 1] {
         assert!(live(block) == reference, "block {block}");
     }
-    assert!(reference[64..] == a.frames[..96_000 - 64], "offline differs from live");
+    assert!(
+        reference[pf_dsp::LIMITER_LATENCY..] == a.frames[..96_000 - pf_dsp::LIMITER_LATENCY],
+        "offline differs from live"
+    );
 }
 
 #[test]

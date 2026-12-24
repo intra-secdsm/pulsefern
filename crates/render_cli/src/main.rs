@@ -8,8 +8,10 @@ mod trace;
 mod verify;
 
 use args::Args;
-use pf_engine::{RenderOptions, music_frames, render};
-use pf_project::{WavFormat, write_wav};
+use pf_engine::{RenderOptions, music_frames};
+use pf_export::{Done, Extras, write_mix, write_stems};
+use pf_model::{Instrument, Project};
+use pf_project::{MidiScope, WavFormat, open_midi, save_midi};
 use serde_json::Value;
 use std::fmt::Write as _;
 use std::path::Path;
@@ -22,8 +24,22 @@ const USAGE: &str = "\
 Usage: render_cli <command> [options]
 
   render --project <file> --output <wav>
-         [--sample-rate 48000] [--seed N] [--bits 24|16] [--tail 2] [--trace <csv>]
+         [--sample-rate 48000] [--seed N] [--bits 24|16|32] [--tail 2] [--trace <csv>]
+         [--from-bar 1] [--bars N]
       Render the song, or eight bars of the first scene when there is no song.
+      --from-bar and --bars choose a part of the song. 32 bits are floating point.
+
+  stems --project <file> --output <folder>
+         [--sample-rate 48000] [--seed N] [--bits 24|16|32] [--tail 2]
+         [--from-bar 1] [--bars N] [--returns yes|no] [--mix yes|no]
+      Write every audible track to its own file in a new folder inside <folder>.
+      Tracks are taken after their effects, EQ, fader and pan.
+
+  midi-export --project <file> --output <mid> [--swing yes|no]
+      Write the song's notes as a standard MIDI file and list what it leaves out.
+
+  midi-import --input <mid> --output <file>
+      Turn a standard MIDI file into a project with plain sounds.
 
   benchmark --fixture <reference|timing|full-load|digital|file> --json <file>
          [--sample-rate 48000] [--block-size 128] [--seed N] [--runs 5] [--seconds S]
@@ -33,7 +49,7 @@ Usage: render_cli <command> [options]
       List every scheduled event with its sample position.
 
   verify --json <file>
-      Run acceptance checks T02, T03, T04, T05 and T12.
+      Run acceptance checks T02, T03, T04, T05, T12 and T16.
 
   make-fixtures [--output <folder>]
       Regenerate the fixture files.
@@ -68,6 +84,9 @@ fn main() -> ExitCode {
     let command = raw.next().unwrap_or_default();
     let result = match &*command {
         "render" => cmd_render(raw),
+        "stems" => cmd_stems(raw),
+        "midi-export" => cmd_midi_export(raw),
+        "midi-import" => cmd_midi_import(raw),
         "benchmark" => cmd_benchmark(raw),
         "trace" => cmd_trace(raw),
         "verify" => cmd_verify(raw),
@@ -108,36 +127,125 @@ fn write_json(path: &str, v: &Value) -> Result<(), String> {
     write_text(path, &format!("{v:#}\n"))
 }
 
-fn cmd_render(raw: impl Iterator<Item = String>) -> Result<(), Failure> {
-    let a = options(raw, &["project", "output", "sample-rate", "seed", "bits", "tail", "trace"])?;
-    let (project, output) = (a.need("project").map_err(Usage)?, a.need("output").map_err(Usage)?);
+/// Options shared by everything that renders a project.
+const RENDERING: [&str; 8] = ["project", "output", "sample-rate", "seed", "bits", "tail", "from-bar", "bars"];
+
+struct Job {
+    project: Project,
+    options: RenderOptions,
+    format: WavFormat,
+}
+
+fn open(path: &str) -> Result<Project, Failure> {
+    let loaded = pf_project::load(Path::new(path))?;
+    loaded.warnings.iter().for_each(|w| eprintln!("warning: {w}"));
+    Ok(loaded.project)
+}
+
+fn yes(a: &Args, name: &str, default: bool) -> Result<bool, Usage> {
+    match a.get(name) {
+        None => Ok(default),
+        Some("yes") => Ok(true),
+        Some("no") => Ok(false),
+        Some(x) => Err(Usage(format!("--{name} must be yes or no, not \"{x}\""))),
+    }
+}
+
+fn job(a: &Args) -> Result<Job, Failure> {
     let format = match a.get("bits") {
         None | Some("24") => WavFormat::Pcm24,
         Some("16") => WavFormat::Pcm16,
-        Some(b) => return Err(Usage(format!("--bits must be 16 or 24, not \"{b}\"")).into()),
+        Some("32") => WavFormat::Float,
+        Some(b) => return Err(Usage(format!("--bits must be 16, 24 or 32, not \"{b}\"")).into()),
     };
     let tail = a.number("tail", 0.0f32, 600.0).map_err(Usage)?.unwrap_or(2.0);
-    let o = RenderOptions { rate: rate(&a)?, tail_seconds: tail, ..Default::default() };
+    let from = a.number("from-bar", 1u32, 1 << 24).map_err(Usage)?;
+    let bars = a.number("bars", 1u32, 1 << 24).map_err(Usage)?;
     let seed = a.number("seed", 0u64, u64::MAX).map_err(Usage)?;
-
-    let loaded = pf_project::load(Path::new(project))?;
-    loaded.warnings.iter().for_each(|w| eprintln!("warning: {w}"));
-    let mut p = loaded.project;
-    p.seed = seed.unwrap_or(p.seed);
-    // The renderer reserves its output up front, so an absurdly long song has
-    // to be refused before it starts.
-    let frames = music_frames(&p, &o) + (tail as f64 * o.rate as f64) as u64;
-    if frames * 2 * (format.bits() as u64 / 8) > u32::MAX as u64 - 100 {
+    let mut o = RenderOptions { rate: rate(a)?, tail_seconds: tail, ..Default::default() };
+    let mut project = open(a.need("project").map_err(Usage)?)?;
+    project.seed = seed.unwrap_or(project.seed);
+    if from.is_some() || bars.is_some() {
+        let first = from.unwrap_or(1) - 1;
+        if project.song.is_empty() {
+            return Err(Failure::Work("the project has no song to take a part of".into()));
+        }
+        if first >= project.song_bars() {
+            return Err(Failure::Work(format!("the song has only {} bars", project.song_bars())));
+        }
+        o.part = Some((first, bars.unwrap_or(u32::MAX)));
+    }
+    // An absurdly long song has to be refused before it starts.
+    let frames = music_frames(&project, &o) + (tail as f64 * o.rate as f64) as u64;
+    if frames > format.max_frames() {
         let hours = frames as f64 / o.rate as f64 / 3_600.0;
         return Err(Failure::Work(format!("the song lasts {hours:.1} hours, which does not fit in a WAV file")));
     }
-    let r = render(&p, &o, |_| true).ok_or("rendering stopped early".to_string())?;
-    let dither = format == WavFormat::Pcm16;
-    let report = write_wav(Path::new(output), &r.frames, r.rate, format, dither)?;
+    Ok(Job { project, options: o, format })
+}
+
+fn cmd_stems(raw: impl Iterator<Item = String>) -> Result<(), Failure> {
+    let known: Vec<&str> = RENDERING.into_iter().chain(["returns", "mix"]).collect();
+    let a = options(raw, &known)?;
+    let output = a.need("output").map_err(Usage)?;
+    let extras = Extras { returns: yes(&a, "returns", true)?, mix: yes(&a, "mix", true)? };
+    let j = job(&a)?;
+    let (folder, done) = write_stems(&j.project, &j.options, j.format, extras, Path::new(output), |_| true)?;
+    for f in &done.files {
+        let name = f.path.file_name().unwrap_or_default().to_string_lossy();
+        println!("{name}: peak {:.1} dBFS", 20.0 * f.report.peak.max(1e-10).log10());
+    }
+    println!("{}: {} files of {:.2} s, {} Hz", folder.display(), done.files.len(), done.seconds(), done.rate);
+    finish(&done)
+}
+
+/// Print warnings; lost notes and reset channels count as failure.
+fn finish(d: &Done) -> Result<(), Failure> {
+    d.warnings().iter().for_each(|w| eprintln!("warning: {w}"));
+    let s = &d.summary;
+    if s.dropped + s.faults > 0 {
+        return Err(Failure::Work(format!("{} notes were dropped and {} channels reset", s.dropped, s.faults)));
+    }
+    Ok(())
+}
+
+fn cmd_midi_export(raw: impl Iterator<Item = String>) -> Result<(), Failure> {
+    let a = options(raw, &["project", "output", "swing"])?;
+    let (project, output) = (a.need("project").map_err(Usage)?, a.need("output").map_err(Usage)?);
+    let swing = yes(&a, "swing", true)?;
+    let p = open(project)?;
+    let scope = if p.song.is_empty() { MidiScope::Scene(p.scenes[0].id) } else { MidiScope::Song };
+    let m = save_midi(&p, scope, swing, Path::new(output))?;
+    println!("{output}: {} notes, {} bytes", m.notes, m.bytes.len());
+    println!("Not stored in the file:");
+    m.lost.iter().for_each(|l| println!("  {l}"));
+    Ok(())
+}
+
+fn cmd_midi_import(raw: impl Iterator<Item = String>) -> Result<(), Failure> {
+    let a = options(raw, &["input", "output"])?;
+    let (input, output) = (a.need("input").map_err(Usage)?, a.need("output").map_err(Usage)?);
+    let (p, lost) = open_midi(Path::new(input))?.to_project(|_, k| Instrument::new(k));
+    pf_project::save(&p, Path::new(output))?;
+    let notes: usize = p.tracks.iter().flat_map(|t| &t.patterns).map(|x| x.notes.len()).sum();
+    println!("{output}: {} tracks, {} scenes, {} bars, {notes} notes", p.tracks.len(), p.scenes.len(), p.song_bars());
+    if !lost.is_empty() {
+        println!("Not taken over:");
+        lost.iter().for_each(|l| println!("  {l}"));
+    }
+    Ok(())
+}
+
+fn cmd_render(raw: impl Iterator<Item = String>) -> Result<(), Failure> {
+    let known: Vec<&str> = RENDERING.into_iter().chain(["trace"]).collect();
+    let a = options(raw, &known)?;
+    let output = a.need("output").map_err(Usage)?;
+    let j = job(&a)?;
+    let done = write_mix(&j.project, &j.options, j.format, Path::new(output), |_| true)?;
     if let Some(path) = a.get("trace") {
         let mut csv = String::from("sample,seconds,track,id,event,pitch,velocity\n");
-        for t in &r.trace {
-            let time = t.sample as f64 / r.rate as f64;
+        for t in &done.summary.trace {
+            let time = t.sample as f64 / done.rate as f64;
             let _ = match t.on {
                 Some((pitch, vel)) => {
                     writeln!(csv, "{},{time:.6},{},{},on,{pitch},{vel}", t.sample, t.track, t.id)
@@ -149,19 +257,13 @@ fn cmd_render(raw: impl Iterator<Item = String>) -> Result<(), Failure> {
     }
     println!(
         "{output}: {:.2} s, {} Hz, {}-bit stereo, peak {:.1} dBFS, {} events",
-        r.frames.len() as f64 / r.rate as f64,
-        r.rate,
-        format.bits(),
-        20.0 * report.peak.max(1e-10).log10(),
-        r.trace.len(),
+        done.seconds(),
+        done.rate,
+        j.format.bits(),
+        20.0 * done.files[0].report.peak.max(1e-10).log10(),
+        done.summary.trace.len(),
     );
-    if report.clipped > 0 {
-        eprintln!("warning: {} samples exceeded full scale and were clipped; lower the master volume", report.clipped);
-    }
-    if r.dropped + r.faults > 0 {
-        return Err(Failure::Work(format!("{} notes were dropped and {} channels reset", r.dropped, r.faults)));
-    }
-    Ok(())
+    finish(&done)
 }
 
 fn cmd_benchmark(raw: impl Iterator<Item = String>) -> Result<(), Failure> {

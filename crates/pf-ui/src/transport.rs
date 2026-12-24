@@ -72,6 +72,7 @@ impl App {
                 for a in [Action::New, Action::Open, Action::Save, Action::SaveAs] {
                     self.menu_item(ui, a, true);
                 }
+                self.menu_item(ui, Action::ImportMidi, true);
                 self.menu_item(ui, Action::Export, true);
                 ui.separator();
                 for (n, d) in [("Start screen", Dialog::Welcome), ("Project details", Dialog::Details)] {
@@ -103,6 +104,8 @@ impl App {
                 self.menu_item(ui, Action::Paste, c);
                 self.menu_item(ui, Action::Delete, s);
                 self.menu_item(ui, Action::SelectAll, true);
+                ui.separator();
+                self.menu_item(ui, Action::Resample, true);
             });
             ui.separator();
 
@@ -194,6 +197,21 @@ impl App {
             }
             if lamp(ui, "Count-in", self.view.count_in, ACCENT, "Count in one bar before playing").clicked() {
                 self.view.count_in ^= true;
+            }
+            // Whatever colours the sound from another tab stays visible here.
+            let repeat = lamp(ui, "Repeat", self.live.repeating, ACCENT, &self.tip(&ctx, Action::Repeat));
+            if repeat.clicked() {
+                self.view.latch ^= true;
+            }
+            if self.live.changed() || self.live.bypass {
+                let (text, tip) = if self.live.bypass {
+                    ("Bypass", "The performance controls are bypassed. Click to show them.")
+                } else {
+                    ("Live", "Live changes are not part of the project yet. Click to save or reset them.")
+                };
+                if lamp(ui, text, true, WARN, tip).clicked() {
+                    self.view.bottom = Bottom::Perform;
+                }
             }
         });
         self.scene_row(ui);
@@ -336,7 +354,7 @@ impl App {
         });
         if let Some(id) = id {
             // The engine must know the scene before it can be launched.
-            self.audio.update(self.doc.project());
+            self.audio.update(&self.live.apply(self.doc.project()));
             self.select_scene(id);
         }
     }

@@ -75,6 +75,8 @@ impl Sidechain {
 
 /// Look-ahead in frames, and therefore the latency of the limiter.
 pub const LOOKAHEAD: usize = 64;
+/// Frames by which the limiter's output is late.
+pub const LIMITER_LATENCY: usize = LOOKAHEAD - 1;
 
 /// Brick-wall limiter. The gain is the moving average of a sliding minimum, so
 /// it always reaches the needed reduction by the time a peak comes out.

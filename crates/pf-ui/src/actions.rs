@@ -49,7 +49,11 @@ actions! {
     EditorSong, "Show song", "F4";
     ToggleBrowser, "Show or hide the browser", "Cmd+B";
     Record, "Record played notes on / off", "Cmd+R";
-    Export, "Export WAV", "Cmd+E";
+    Export, "Export audio or MIDI", "Cmd+E";
+    ImportMidi, "Import MIDI file", "Cmd+I";
+    Resample, "Record to sample", "Cmd+Shift+R";
+    Perform, "Show performance controls", "F5";
+    Repeat, "Beat repeat on / off", "F6";
     LockMode, "Lock mode on / off", "Cmd+L";
     Help, "Shortcuts and help", "Cmd+Slash";
 }

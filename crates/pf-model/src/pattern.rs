@@ -134,6 +134,10 @@ impl Pattern {
     pub fn new(id: PatternId, name: impl Into<String>, steps: u32) -> Self {
         Self { id, name: name.into(), steps, step_ticks: STEP, notes: Vec::new(), automation: Vec::new() }
     }
+    pub fn with_grid(mut self, step_ticks: u32) -> Self {
+        self.step_ticks = step_ticks;
+        self
+    }
     pub fn len_ticks(&self) -> u32 {
         self.steps * self.step_ticks
     }

@@ -245,6 +245,40 @@ fn every_track_and_scene_can_be_heard() {
     });
 }
 
+/// The macros every song comes with rest at zero, do something when turned,
+/// and stay within the limits even all together.
+#[test]
+fn macros_are_ready_to_play() {
+    each_starter(|_, p| {
+        let mut bad = vec![];
+        let mut m = medley(p);
+        // The two fullest scenes, where most tracks play.
+        m.song.sort_by_key(|s| std::cmp::Reverse(p.scene(s.scene).map_or(0, |x| x.slots.len())));
+        m.song.truncate(2);
+        if p.performance.position != Position::default() {
+            bad.push("macros do not rest at zero".into());
+        }
+        let rest = play(&m, 0.0).frames;
+        let n = p.performance.macros.iter().filter(|m| !m.routes.is_empty()).count();
+        for i in (0..=n).filter(|_| n == 4) {
+            // The last round turns all of them up.
+            for k in 0..n {
+                m.performance.position.macros[k] = if i == n || i == k { 1.0 } else { 0.0 };
+            }
+            let r = play(&m, 0.0);
+            let change = r.frames.iter().zip(&rest).map(|(a, b)| [a[0] - b[0], a[1] - b[1]]).collect::<Vec<_>>();
+            let (d, name) = (rms_db(&change) - rms_db(&rest), p.performance.macros.get(i).map_or("all", |m| &m.name));
+            if d < -30.0 || peak_db(&r.frames) > 0.0 || r.faults > 0 {
+                bad.push(format!("{name}: change {d:.0} dB, peak {:.1} dB", peak_db(&r.frames)));
+            }
+        }
+        if n != 4 {
+            bad.push(format!("{n} macros are set up"));
+        }
+        bad
+    });
+}
+
 #[test]
 fn starters_are_reproducible() {
     for g in [Genre::Jungle, Genre::Idm] {

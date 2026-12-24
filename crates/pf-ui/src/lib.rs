@@ -9,8 +9,10 @@ mod export;
 mod generate;
 mod mixer;
 mod modulation;
+mod perform;
 mod prefs;
 mod roll;
+mod scope;
 mod settings;
 mod song;
 mod sound;
@@ -40,5 +42,7 @@ pub fn run(open: Option<std::path::PathBuf>) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+#[cfg(test)]
+mod m6_tests;
 #[cfg(test)]
 mod ui_tests;

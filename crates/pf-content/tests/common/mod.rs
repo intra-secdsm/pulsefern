@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 pub const RATE: u32 = 48_000;
 
 pub fn play(p: &Project, tail: f32) -> Rendered {
-    let o = RenderOptions { rate: RATE, tail_seconds: tail, scene_bars: 4 };
+    let o = RenderOptions { rate: RATE, tail_seconds: tail, scene_bars: 4, ..Default::default() };
     render(p, &o, |_| true).expect("render is never cancelled")
 }
 

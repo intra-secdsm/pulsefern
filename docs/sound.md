@@ -64,6 +64,7 @@ are no endless loops. A green dot marks a knob that a route moves.
 | Flanger | Short moving delay with positive or negative feedback |
 | Bitcrusher | Fewer bits and a lower clock, with clock jitter and a tone control |
 | Stereo width | From mono to double width; keeps the lows in the middle |
+| Beat repeat | Repeats the last 1/32 to whole bar in time while *On* is set; lock or automate that switch. *Gate* shortens each repeat, *Fade* makes each quieter. |
 | Sidechain compressor | Turns a channel down when the track under *Listen to* gets loud. It still hears that track when it is muted. Without a track it does nothing. |
 
 The other eight are filter, EQ, distortion, compressor, chorus, delay, reverb and limiter.

@@ -689,10 +689,11 @@ pub enum EffectKind {
     Crusher,
     Width,
     Sidechain,
+    Repeat,
 }
 
 impl EffectKind {
-    pub const ALL: [EffectKind; 13] = [
+    pub const ALL: [EffectKind; 14] = [
         EffectKind::Eq,
         EffectKind::Filter,
         EffectKind::Distortion,
@@ -706,6 +707,7 @@ impl EffectKind {
         EffectKind::Crusher,
         EffectKind::Width,
         EffectKind::Sidechain,
+        EffectKind::Repeat,
     ];
     pub fn name(self) -> &'static str {
         match self {
@@ -722,6 +724,7 @@ impl EffectKind {
             EffectKind::Crusher => "Bitcrusher",
             EffectKind::Width => "Stereo width",
             EffectKind::Sidechain => "Sidechain compressor",
+            EffectKind::Repeat => "Beat repeat",
         }
     }
     pub fn specs(self) -> &'static [ParamSpec] {
@@ -820,7 +823,15 @@ impl EffectKind {
             p("makeup", "Make-up", Decibels, 0.0, 24.0, 0.0, Linear),
             p("mix", "Mix", Percent, 0.0, 1.0, 1.0, Linear),
         ];
+        static REPEAT: &[ParamSpec] = &[
+            ch("on", "Repeat", ON_OFF, 0.0),
+            ch("div", "Division", DIV_LABELS, 2.0),
+            p("gate", "Gate", Percent, 0.05, 1.0, 1.0, Linear),
+            p("fade", "Fade", Percent, 0.0, 1.0, 0.0, Linear),
+            p("mix", "Mix", Percent, 0.0, 1.0, 1.0, Linear),
+        ];
         match self {
+            EffectKind::Repeat => REPEAT,
             EffectKind::Phaser => PHASER,
             EffectKind::Flanger => FLANGER,
             EffectKind::Crusher => CRUSHER,
