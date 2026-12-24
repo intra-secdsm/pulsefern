@@ -1,0 +1,18 @@
+[package]
+name = "pf-midi-io"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pf-engine.workspace = true
+pf-model.workspace = true
+midir.workspace = true
+rtrb.workspace = true
+serde.workspace = true

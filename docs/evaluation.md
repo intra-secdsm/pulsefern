@@ -1,12 +1,14 @@
-# Evaluation report, milestone M6
+# Evaluation report, milestone M7
 
-Measured on 23 December 2026 with version 0.2.0.
+Measured on 24 December 2026 with version 0.3.0.
 
-**Nobody has listened to the performance controls of M6 yet, nor to the FM, wavetable and
-granular sounds of M5.** They were measured, not judged. One person listened to the
-songs of M4 and found several of them good, but some too busy and off the beat. Those were
-thinned out and moved back onto the beat; the new versions have not been judged. Live audio
-has been tested on Linux only.
+**No physical MIDI device has been connected yet.** M7 was tested with virtual ports on Linux.
+
+One person listened to the songs of M4 and found some too busy and off the beat. Those were
+revised, and the same person found jungle, drum and bass, and breakbeat much better
+afterwards. The new sounds of M5 and the performance controls of M6 have been measured, but
+no judgment of them has been reported. The same person used version 0.2.0 on Windows and
+reported that it works fine. Nobody has started the program on macOS.
 
 ## Build and run
 
@@ -33,12 +35,51 @@ output. The computer was in normal use during all measurements.
 | T08 DSP | Passed | `pf-dsp` and `pf-instruments` tests, including random and extreme settings of all 7 instruments and 14 effects |
 | T09 Voices | Passed | `pf-engine` and `pf-instruments` tests |
 | T10 Persistence | Passed | `pf-project` tests, including damaged and hostile files |
-| T11 Song workflow | Partly | `every_starter_works_in_every_view` opens, edits, arranges, reloads and exports all 20 starters. The listening check is missing. |
+| T11 Song workflow | Partly | `every_starter_works_in_every_view` opens, edits, arranges, reloads and exports all 20 starters. One person listened to many of the songs and found three revised ones much better; the other revised ones have not been judged again. |
 | T12 Rendering | Passed | `render_cli verify`: bit-identical, equal to live playback |
-| T13 Device recovery | Partly | `live_recovery` on a real output: changed settings, a missing device and a simulated loss. No cable was unplugged. Repeated for M6. This system allows only 48 kHz, so another rate was refused and reported. |
+| T13 Device recovery | Partly | `live_recovery` on a real output: changed settings, a missing device and a simulated loss. No cable was unplugged. Repeated for M7. This system allows only 48 kHz, so another rate was refused and reported. |
 | T14 Real-time stress | Passed | See below |
-| T15 Interface | Partly | 29 scripted tests with simulated mouse and keyboard, four window sizes and screenshots. One person used the M4 program on Linux to listen through the songs. |
-| T16 Extensions | M5 and M6 passed | See [M6](#new-in-m6) and [M5](#new-in-m5). M7 and M8 are not built. |
+| T15 Interface | Partly | Scripted tests with simulated mouse and keyboard, four window sizes and screenshots. One person used the program on Linux and Windows, without a set list of tasks. |
+| T16 Extensions | M5 and M6 passed, M7 partly | See [M7](#new-in-m7), [M6](#new-in-m6) and [M5](#new-in-m5). Physical MIDI devices: **not attempted**, none was available. M8 is not built. |
+
+## New in M7
+
+`live_midi` in `pf-ui` runs the program with a real sound card and the system's MIDI service.
+A second MIDI client plays the part of the equipment: it listens, sends clock, presses keys
+and disappears ([raw output](results/midi-m7.txt)). Times are measured at the system's MIDI
+service. They do not include a cable, a converter, an instrument or the speakers.
+
+| Measure | 256 frames | 128 frames |
+|---|---|---|
+| Sent clock against an even one, 11 s | −0.07 to 0.71 ms | 0 to 4.63 ms, see below |
+| Sent notes against the sent clock | up to 0.01 ms | up to 0.01 ms |
+| Notes while following a clock, 133 then 141 BPM | −0.08 to 0.56 ms | 0.29 to 0.55 ms |
+| Notes played while following | 229 of 229 | 229 of 229 |
+| Key pressed until the note is passed on, median (longest) | 7.8 ms (10.8) | 4.1 ms (5.6) |
+| Unplugged port noticed, usable again after | 0.4 s, 0.9 s | 0.4 s, 0.9 s |
+| Missed deadlines, dropouts | 0 | 0 |
+
+*While following* leaves out the first 2 seconds and 2.5 seconds after the change of tempo.
+
+In that one run at 128 frames the sent clock moved by about 4 ms while notes stayed with it.
+Seven more runs stayed within 1.3 ms. The cause was not found.
+
+Without devices, in the tests of `pf-engine`, `pf-midi-io` and `pf-ui`:
+
+| Subject | Result |
+|---|---|
+| Notes always end | After mute, removal of a track, stop, a full queue, a lost keyboard, a new audio engine, and quitting |
+| Following | Within 2 ms of an uneven clock (up to 1 ms late), through a change of tempo, stop, song position and continue. Six pulses that arrive at once do not change the tempo. Sixteen stops add no error. A new audio engine finds its place again. |
+| Sending | Clock and notes on the exact sample. Devices that join late or before the end of a loop are started once, on a sixteenth. |
+| Devices | Come and go, are used by others, have the same name, or return between two looks |
+| Controls and recording | Learning, endless knobs, pick-up, pads, pedal, recording with swing, count-in and step entry; settings survive a restart |
+| Audio callback | No heap use with MIDI in and out |
+| Old projects | Versions 1 to 3 open unchanged. The demo and all 20 starters render to the same samples as in version 0.2.0. |
+
+A separate review of the finished code found 12 errors, among them a burst of clock pulses that
+upset playback until the next start, and a possible endless note loop on macOS. All were fixed
+before this report. The macOS loop and quick re-plugging were found by reading and have not
+been tried on real systems.
 
 ## New in M6
 
@@ -88,34 +129,35 @@ kit does not have. That is fixed and has a test.
 Live at 128 frames and 48 kHz, 2.67 ms per callback, while a script made random edits and
 changed scenes, songs, presets and views:
 
-| Measure | M6: with performance controls, 2 minutes | M5: densest new synths, 5 minutes | M4: demo and starters, 10 minutes |
-|---|---|---|---|
-| Callback time, median | 3.5 % | 14.5 % | 3.5 % |
-| p95 and p99 | 6.0 % and 8.0 % | 35.5 % and 41.0 % | 7.0 % and 9.0 % |
-| Longest callback | 1.12 ms | 1.47 ms | 1.25 ms |
-| Missed deadlines, dropouts, heap operations, lost commands | 0 | 0 | 0 |
-| Interface frames over 33 ms | 0 of 7,464 | 1 of 18,602 | 0 of 37,324 |
-| Random actions | 1,133 | 2,768 | 5,573 |
+| Measure | M7: with MIDI, 1 minute | M6: with performance controls, 2 minutes | M5: densest new synths, 5 minutes | M4: demo and starters, 10 minutes |
+|---|---|---|---|---|
+| Callback time, median | 9.5 % | 3.5 % | 14.5 % | 3.5 % |
+| p95 and p99 | 16.0 % and 17.0 % | 6.0 % and 8.0 % | 35.5 % and 41.0 % | 7.0 % and 9.0 % |
+| Longest callback | 0.71 ms | 1.12 ms | 1.47 ms | 1.25 ms |
+| Missed deadlines, dropouts, heap operations, lost commands | 0 | 0 | 0 | 0 |
+| Interface frames over 33 ms | 0 of 3,729 | 0 of 7,464 | 1 of 18,602 | 0 of 37,324 |
+| Random actions | 561 | 1,133 | 2,768 | 5,573 |
 
-Raw output: [M6](results/live-soak-m6.txt) with two shorter runs, [M5](results/live-soak-m5.txt), [M4](results/live-soak-m4-10min.txt). The buffer length is not
+The runs chose different songs and sounds at random, so their loads cannot be compared.
+Raw output: [M7](results/live-soak-m7.txt), [M6](results/live-soak-m6.txt) with two shorter runs, [M5](results/live-soak-m5.txt), [M4](results/live-soak-m4-10min.txt). The buffer length is not
 the total latency, which was not measured.
 
 Headless, without a device, five runs each ([raw data](results/)):
 
 | Fixture | Frames | Speed, times real time | p99 callback | Longest |
 |---|---|---|---|---|
-| reference | 128 | 53.7 | 66 µs | 133 µs |
-| reference | 256 | 53.9 | 130 µs | 204 µs |
-| reference | 512 | 54.0 | 258 µs | 290 µs |
-| full-load | 128 | 16.7 | 202 µs | 375 µs |
-| full-load | 256 | 16.8 | 400 µs | 514 µs |
-| full-load | 512 | 16.7 | 799 µs | 890 µs |
-| digital | 128 | 3.3 | 842 µs | 1,198 µs |
-| digital | 256 | 3.4 | 1,653 µs | 2,312 µs |
-| digital | 512 | 3.4 | 3,337 µs | 3,674 µs |
+| reference | 128 | 53.7 | 66 µs | 221 µs |
+| reference | 256 | 54.1 | 130 µs | 283 µs |
+| reference | 512 | 54.2 | 258 µs | 390 µs |
+| full-load | 128 | 16.8 | 201 µs | 401 µs |
+| full-load | 256 | 16.4 | 407 µs | 515 µs |
+| full-load | 512 | 16.8 | 799 µs | 914 µs |
+| digital | 128 | 3.3 | 842 µs | 1,187 µs |
+| digital | 256 | 3.3 | 1,665 µs | 1,812 µs |
+| digital | 512 | 3.3 | 3,371 µs | 4,546 µs |
 
 `digital` plays 32 voices of the three new synthesizers with six routes each, five-fold unison
-and dense grains, far more than a normal song. M6 changed these figures by less than 3 %.
+and dense grains, far more than a normal song. M7 changed the speeds by less than 3 %.
 
 An earlier headless run of three times 10 minutes with the full load missed 1 deadline in 675,000
 callbacks (3.2 ms). The cause was not found; other programs were busy at the time.
@@ -124,8 +166,8 @@ callbacks (3.2 ms). The cause was not found; other programs were busy at the tim
 
 | Platform | Built | Tests | Window opened | Live audio |
 |---|---|---|---|---|
-| Linux x86_64 | Yes | 263 passed | Yes | Yes |
-| Windows x86_64 | By [CI](https://github.com/intra-secdsm/pulsefern/actions/workflows/ci.yml) | By CI | Not tested | Not tested |
+| Linux x86_64 | Yes | 299 passed | Yes | Yes |
+| Windows x86_64 | By [CI](https://github.com/intra-secdsm/pulsefern/actions/workflows/ci.yml) | By CI | Yes, version 0.2.0 | Reported to work, 0.2.0 |
 | macOS arm64 | By [CI](https://github.com/intra-secdsm/pulsefern/actions/workflows/ci.yml) | By CI | Not tested | Not tested |
 | macOS x86_64 | By [CI](https://github.com/intra-secdsm/pulsefern/actions/workflows/ci.yml) | By CI | Not tested | Not tested |
 
@@ -161,15 +203,15 @@ The bands are those of the specification: 0, 25, 50, 75 and 100 %.
 
 | Category | Points | Band | Why not more |
 |---|---|---|---|
-| Build and platforms | 7.5 / 10 | 75 % | Windows and macOS not started by a person |
+| Build and platforms | 7.5 / 10 | 75 % | macOS not started by a person |
 | Timing and stability | 20 / 20 | 100 % | |
 | Audio and mixing | 10 / 20 | 50 % | Measured, but only partly heard |
 | Sequencing and arrangement | 20 / 20 | 100 % | |
-| Presets and generation | 5 / 10 | 50 % | Songs were revised after criticism and not judged again; sounds of M5 not heard |
-| Interface | 7.5 / 10 | 75 % | Only brief use by a person, none of it with M6 |
+| Presets and generation | 5 / 10 | 50 % | Three revised songs judged much better by one person; the others and the sounds of M5 not judged |
+| Interface | 7.5 / 10 | 75 % | Only brief use by a person, none of it reported for M6 and M7 |
 | Files and recovery | 5 / 5 | 100 % | |
 | Engineering | 5 / 5 | 100 % | |
 | **Total** | **80 / 100** | | |
 
-Next: listening to M5 and M6, and trying the Windows and macOS packages. M7 (MIDI hardware)
-and M8 (plugins) have not been attempted.
+Next: physical MIDI devices, the macOS package, and listening to M5 and M6. M8 (plugins) has
+not been attempted.

@@ -5,10 +5,10 @@
 | M1 Playable audio foundation | Done |
 | M2 Core groovebox | Done |
 | M3 Advanced editors | Done |
-| M4 Complete core product | Done, except for live audio on Windows and macOS |
+| M4 Complete core product | Done, except for live audio on macOS |
 | M5 FM, wavetable, granular, modulation matrix, more effects | Done, except for a listening check of the new sounds |
 | M6 Stems, MIDI files, resampling, macros, performance controls | Done, except for a listening check |
-| M7 MIDI hardware | Not started |
+| M7 MIDI hardware | Built and tested with virtual ports on Linux; physical devices not attempted |
 | M8 VST3 plugins | Not started |
 
 Features that are not built do not appear in the program.
@@ -28,6 +28,11 @@ Features that are not built do not appear in the program.
 - Stems equal the mix only up to the master channel. See [Stems](performance.md#stems).
 - MIDI files hold notes, tempo and structure, but no sounds, locks or automation. Every
   export and import lists what was left out.
+- MIDI has not been tried with a physical device, nor on Windows and macOS.
+- MIDI outputs carry notes, pitch bend, controllers and clock. Locks and automation are not
+  sent, and MPE and system exclusive messages are not used.
+- A MIDI device that is unplugged and back within a second may be missed on Windows and macOS.
+  Switching its input off and on opens it again.
 - On Linux, the sound server may run at a smaller buffer or another rate than requested.
   Settings shows what was received.
 - Packages are not signed by a registered developer.

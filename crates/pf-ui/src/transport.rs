@@ -133,14 +133,16 @@ impl App {
             });
 
             ui.separator();
-            let mut bpm = self.project().tempo.bpm();
-            ui.label(RichText::new("BPM").color(DIM));
-            let r = ui.add(DragValue::new(&mut bpm).range(MIN_BPM..=MAX_BPM).speed(0.1).max_decimals(2));
-            if r.on_hover_text("Tempo. Drag, or click to type.").changed() {
-                self.doc.drag(1, "Tempo", |p| p.tempo = Tempo::from_bpm(bpm));
-            }
-            if ui.button("Tap").on_hover_text(self.tip(&ctx, Action::TapTempo)).clicked() {
-                self.run(Action::TapTempo);
+            if !self.external_tempo(ui) {
+                let mut bpm = self.project().tempo.bpm();
+                ui.label(RichText::new("BPM").color(DIM));
+                let r = ui.add(DragValue::new(&mut bpm).range(MIN_BPM..=MAX_BPM).speed(0.1).max_decimals(2));
+                if r.on_hover_text("Tempo. Drag, or click to type.").changed() {
+                    self.doc.drag(1, "Tempo", |p| p.tempo = Tempo::from_bpm(bpm));
+                }
+                if ui.button("Tap").on_hover_text(self.tip(&ctx, Action::TapTempo)).clicked() {
+                    self.run(Action::TapTempo);
+                }
             }
             let mut s = sig;
             combo(ui, "Time signature", 52.0, s.label(), |ui| {
@@ -354,7 +356,7 @@ impl App {
         });
         if let Some(id) = id {
             // The engine must know the scene before it can be launched.
-            self.audio.update(&self.live.apply(self.doc.project()));
+            self.sync();
             self.select_scene(id);
         }
     }

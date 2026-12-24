@@ -5,6 +5,8 @@ use pf_model::*;
 pub const MAX_EVENTS: usize = 1024;
 /// Most notes the scheduler tracks at once.
 pub const MAX_ACTIVE: usize = 512;
+/// Ticks from one MIDI clock pulse to the next.
+pub const PULSE: u64 = PPQ as u64 / 24;
 /// Largest distance between a note's nominal and actual tick: full swing on
 /// eighths plus full microtiming, rounded up.
 const REACH: u64 = 480;
@@ -14,6 +16,8 @@ pub enum EventKind {
     Off,
     /// Metronome; `true` on the first beat of a bar.
     Click(bool),
+    /// MIDI clock, 24 to a quarter note, at this song tick.
+    Pulse(u64),
     On(Hit),
 }
 
@@ -32,7 +36,7 @@ impl Event {
         // Releases always precede triggers that land on the same sample.
         let k = match self.kind {
             EventKind::Off => 0,
-            EventKind::Click(_) => 1,
+            EventKind::Click(_) | EventKind::Pulse(_) => 1,
             EventKind::On(_) => 2,
         };
         (self.offset, k)
@@ -75,6 +79,10 @@ pub struct Sequencer {
     origin: u64,
     pub loop_range: Option<(u64, u64)>,
     pub metronome: bool,
+    /// Report MIDI clock pulses.
+    pub pulses: bool,
+    /// Tempo dictated from outside, in place of the project's.
+    external: Option<Tempo>,
     pos: u64,
     /// Where Stop returns to.
     start: u64,
@@ -111,6 +119,8 @@ impl Sequencer {
             origin: 0,
             loop_range: None,
             metronome: false,
+            pulses: false,
+            external: None,
             pos: 0,
             start: 0,
             mono_delta: 0,
@@ -153,6 +163,10 @@ impl Sequencer {
     pub fn pending_scene(&self) -> Option<usize> {
         self.pending.map(|p| p.0)
     }
+    /// Ticks left of the count-in.
+    pub fn count_in_left(&self) -> Option<u64> {
+        self.count_in.map(|(done, total)| total.saturating_sub(done))
+    }
     pub fn counting_in(&self) -> bool {
         self.count_in.is_some()
     }
@@ -161,6 +175,16 @@ impl Sequencer {
     }
     pub fn tempo(&self) -> Tempo {
         self.tempo
+    }
+
+    /// Like [`Self::exact_position`], on a line that loops and seeks never
+    /// interrupt, relative to `from` on that same line.
+    pub fn elapsed_since(&self, from: u64) -> Option<f64> {
+        let whole = self.pos.wrapping_add(self.mono_delta).wrapping_sub(from) as i64;
+        Some(whole as f64 + (self.exact_position()? - self.pos as f64))
+    }
+    pub fn monotonic(&self) -> u64 {
+        self.pos.wrapping_add(self.mono_delta)
     }
 
     fn sample_q(&self, tick: u64) -> u128 {
@@ -202,6 +226,28 @@ impl Sequencer {
         self.jump(song, tick);
     }
 
+    /// Move by some ticks to make up for a difference to another clock. Unlike
+    /// a seek this keeps the start of the scene, and stays inside a loop.
+    pub fn shift(&mut self, song: &PlaySong, by: i64) {
+        let to = self.pos.saturating_add_signed(by);
+        let to = if self.loop_range.is_some_and(|r| self.pos < r.1) { self.looped(song, to) } else { to };
+        // Back beyond the start of the scene: whole bars earlier.
+        let bar = song.sig.bar_ticks() as u64;
+        let origin = self.origin.saturating_sub(self.origin.saturating_sub(to).div_ceil(bar) * bar);
+        self.jump(song, to);
+        self.origin = origin;
+    }
+
+    /// Where a position beyond the end of the loop comes to lie.
+    pub fn looped(&self, song: &PlaySong, tick: u64) -> u64 {
+        match self.loop_range {
+            Some((a, b)) if self.mode == Mode::Song && a < b && a < song.song_len() && tick >= b => {
+                a + (tick - a) % (b - a)
+            }
+            _ => tick,
+        }
+    }
+
     fn jump(&mut self, song: &PlaySong, tick: u64) {
         let mono = self.pos.wrapping_add(self.mono_delta);
         self.pos = tick;
@@ -218,17 +264,33 @@ impl Sequencer {
     }
 
     fn current_tempo(&self, song: &PlaySong) -> Tempo {
+        if let Some(t) = self.external {
+            return t;
+        }
         match self.mode {
             Mode::Scene => song.tempo,
             Mode::Song => song.tempo_at(self.pos),
         }
     }
 
-    /// Call after the snapshot was replaced. A tempo edit takes effect from the
-    /// next unplayed tick; everything already scheduled keeps its time.
+    /// Call after the snapshot was replaced.
     pub fn song_changed(&mut self, song: &PlaySong) {
         self.scene = self.scene.min(song.scenes.len().saturating_sub(1));
         self.pending = self.pending.filter(|p| p.0 < song.scenes.len());
+        self.retime(song);
+    }
+
+    /// Take the tempo from outside, or from the project again with `None`.
+    pub fn set_external(&mut self, song: &PlaySong, t: Option<Tempo>) {
+        if t != self.external {
+            self.external = t;
+            self.retime(song);
+        }
+    }
+
+    /// A new tempo takes effect from the next unplayed tick; everything
+    /// already scheduled keeps its time.
+    fn retime(&mut self, song: &PlaySong) {
         let t = self.current_tempo(song);
         if t != self.tempo && self.count_in.is_none() {
             self.anchor_q = self.sample_q(self.pos.max(self.anchor_tick));
@@ -434,7 +496,7 @@ impl Sequencer {
                     self.pos = self.start;
                     return;
                 }
-                self.tempo = song.tempo_at(self.pos);
+                self.tempo = self.current_tempo(song);
             }
         }
     }
@@ -455,6 +517,13 @@ impl Sequencer {
                 let down = t.is_multiple_of(bar as u64);
                 self.push(out, Event { offset: self.offset(t), track: 0, id: 0, kind: EventKind::Click(down) });
                 t += beat;
+            }
+        }
+        if self.pulses {
+            let mut t = a.div_ceil(PULSE) * PULSE;
+            while t < b {
+                self.push(out, Event { offset: self.offset(t), track: 0, id: 0, kind: EventKind::Pulse(t) });
+                t += PULSE;
             }
         }
         let (scene, origin, clip_end) = match self.mode {

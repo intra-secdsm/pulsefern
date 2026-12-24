@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 /// Bumped whenever the manifest changes incompatibly.
-pub const SCHEMA_VERSION: u32 = 3;
+pub const SCHEMA_VERSION: u32 = 4;
 
 pub const MAX_TRACKS: usize = 32;
 pub const MAX_PATTERNS: usize = 256;
@@ -105,6 +105,8 @@ pub struct Track {
     pub scale_lock: bool,
     /// Protects the track from generation and mutation.
     pub gen_lock: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub midi: Option<MidiSend>,
 }
 
 impl Track {
@@ -333,6 +335,7 @@ impl Project {
             arp: Arp::default(),
             scale_lock: false,
             gen_lock: false,
+            midi: None,
         });
         for s in &mut self.scenes {
             s.slots.insert(id, pid);
@@ -474,6 +477,7 @@ impl Project {
             arp: Arp::default(),
             scale_lock: false,
             gen_lock: false,
+            midi: None,
             patterns: vec![pat],
         };
         let pid = track.patterns[0].id;
@@ -578,6 +582,9 @@ impl Project {
             }
             if t.instrument.assets().any(|a| !assets.contains(&a)) {
                 return ctx("refers to an unknown sample");
+            }
+            if t.midi.is_some_and(|m| !m.is_valid()) {
+                return ctx("invalid MIDI port or channel");
             }
             if t.patterns.is_empty() || t.patterns.len() > MAX_PATTERNS {
                 return ctx("invalid pattern count");

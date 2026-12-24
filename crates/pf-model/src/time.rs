@@ -130,6 +130,18 @@ impl Swing {
         let y = if x < u { x * first / u } else { first + (x - u) * (2 * u - first) / u };
         tick - in_bar + pair + y
     }
+
+    /// The position whose warped place is nearest to `tick`.
+    pub fn unwarp(self, tick: u64, bar: u32) -> u64 {
+        // Warping never moves a tick across a bar line and never reverses order.
+        let start = tick - tick % bar as u64;
+        let (mut lo, mut hi) = (start, start + bar as u64);
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            if self.warp(mid, bar) < tick { lo = mid + 1 } else { hi = mid }
+        }
+        lo
+    }
 }
 
 #[cfg(test)]
@@ -156,6 +168,7 @@ mod tests {
                     for t in 0..=(bar as u64 * 2) {
                         let w = s.warp(t, bar);
                         assert!(w >= last, "{sig:?} {s:?} {t}");
+                        assert!(s.unwarp(w, bar).abs_diff(t) <= 1, "{sig:?} {s:?} {t}");
                         last = w;
                         if t % bar as u64 == 0 {
                             assert_eq!(w, t);

@@ -30,6 +30,10 @@ const HELP: &[(&str, &str)] = &[
         "The Perform tab has macros, an XY pad, a filter and beat repeat. Right-click any knob and choose Macro to connect it. What you do there is heard at once but only becomes part of the project with Save to project.",
     ),
     (
+        "MIDI devices",
+        "Keyboards and controllers work as soon as they are plugged in. Settings has channels, outputs, clock and timing. Right-click a knob and choose Control by MIDI to move it from a device. A track sends its notes out under MIDI output in the Sound tab.",
+    ),
+    (
         "Keyboard notes",
         "Z to M play the lower octave and Q to P the upper one. Minus and Equals change octave. On a drum track the keys play lanes.",
     ),
@@ -42,16 +46,17 @@ impl App {
         match &mut d {
             Dialog::Settings => {
                 let m = Modal::new(Id::unique("settings")).show(ctx, |ui| {
-                    ui.set_width(520.0);
+                    ui.set_width(600.0);
                     ScrollArea::vertical()
                         .max_height(ctx.content_rect().height() * 0.75)
                         .show(ui, |ui| self.settings(ui));
                     ui.separator();
                     ui.button("Close").clicked()
                 });
-                keep = !m.inner && !(m.should_close() && self.learning.is_none());
+                keep = !m.inner && !(m.should_close() && self.learning.is_none() && self.controls.learn.is_none());
                 if !keep {
                     self.learning = None;
+                    self.learn(None);
                     if let Err(e) = self.prefs.save() {
                         self.fail(format!("Could not save settings: {e}"));
                     }
@@ -352,6 +357,8 @@ impl App {
             );
             ui.label(RichText::new(text).color(DIM));
         }
+
+        self.midi_settings(ui);
 
         ui.add_space(8.0);
         ui.label(RichText::new("Display").strong().color(ACCENT));

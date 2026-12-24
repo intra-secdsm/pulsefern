@@ -66,7 +66,7 @@ impl Rig {
                     EventKind::Off => {
                         out.push(Ev { t: base + e.offset as u64, on: false, track: e.track, pitch: 0, id: e.id })
                     }
-                    EventKind::Click(_) => {}
+                    EventKind::Click(_) | EventKind::Pulse(_) => {}
                 }
             }
         }

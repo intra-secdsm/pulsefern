@@ -1,6 +1,7 @@
 //! Playing the mix live: macros, XY pad, filter, beat repeat and quick mutes.
 //! Nothing here changes the project until the user saves it.
 use crate::app::*;
+use crate::controls::Dest;
 use crate::theme::*;
 use crate::widgets::*;
 use egui::Key;
@@ -141,6 +142,7 @@ impl App {
                             if let Some(v) = r.changed {
                                 self.set_position(|p| p.macros[i] = v);
                             }
+                            r.response.context_menu(|ui| self.learn_menu(ui, Dest::Macro(i as u8)));
                         });
                         let mut text = RichText::new(&name).size(11.0);
                         if !used {
@@ -268,6 +270,7 @@ impl App {
                 }
             }
         });
+        self.learn_knob(ui, place, target);
     }
     /// Where macros currently put a knob whose own value is `base`.
     pub fn moved(&self, place: Place, target: Target, spec: &ParamSpec, base: f32) -> Option<f32> {
@@ -349,27 +352,33 @@ impl App {
             i.current_text_value = Some(format!("{:.0} %, {:.0} %", a * 100.0, b * 100.0));
             i
         });
-        r.on_hover_text("Drag to play. Double-click returns to where the project has it.");
+        r.on_hover_text("Drag to play. Double-click returns to where the project has it.").context_menu(|ui| {
+            ui.menu_button("Sideways", |ui| self.learn_menu(ui, Dest::PadX));
+            ui.menu_button("Up and down", |ui| self.learn_menu(ui, Dest::PadY));
+        });
     }
 
     fn mix_controls(&mut self, ui: &mut Ui) {
         let at = self.live.position(self.project());
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
-            let none = KnobMark::default;
-            if let Some(v) = knob(ui, &FILTER, at.filter, ACCENT, none()).changed {
+            type Set = fn(&mut Position, f32);
+            let knobs: [(&ParamSpec, f32, Dest, Set); 4] = [
                 // The middle catches, so that the filter is easy to switch off.
-                self.set_position(|p| p.filter = if v.abs() < 0.03 { 0.0 } else { v });
-            }
-            if let Some(v) = knob(ui, &RESONANCE, at.resonance, ACCENT, none()).changed {
-                self.set_position(|p| p.resonance = v);
-            }
-            ui.add_space(12.0);
-            if let Some(v) = knob(ui, &GATE, at.gate, ACCENT, none()).changed {
-                self.set_position(|p| p.gate = v);
-            }
-            if let Some(v) = knob(ui, &FADE, at.fade, ACCENT, none()).changed {
-                self.set_position(|p| p.fade = v);
+                (&FILTER, at.filter, Dest::Filter, |p, v| p.filter = if v.abs() < 0.03 { 0.0 } else { v }),
+                (&RESONANCE, at.resonance, Dest::Resonance, |p, v| p.resonance = v),
+                (&GATE, at.gate, Dest::Gate, |p, v| p.gate = v),
+                (&FADE, at.fade, Dest::Fade, |p, v| p.fade = v),
+            ];
+            for (i, (spec, now, dest, set)) in knobs.into_iter().enumerate() {
+                if i == 2 {
+                    ui.add_space(12.0);
+                }
+                let r = knob(ui, spec, now, ACCENT, KnobMark::default());
+                if let Some(v) = r.changed {
+                    self.set_position(|p| set(p, v));
+                }
+                r.response.context_menu(|ui| self.learn_menu(ui, dest));
             }
         });
         ui.horizontal(|ui| {
@@ -399,7 +408,7 @@ impl App {
                     let font = FontId::proportional(12.0);
                     ui.painter().text(rect.center(), Align2::CENTER_CENTER, DIVISIONS[i].0, font, ink);
                     r.widget_info(|| WidgetInfo::selected(Role::Button, true, on, &tip));
-                    r.on_hover_text(tip);
+                    r.on_hover_text(tip).context_menu(|ui| self.learn_menu(ui, Dest::Repeat(i as u8)));
                 }
             });
         }
@@ -421,12 +430,16 @@ impl App {
                     let tip = format!("{} {} live", if m { "Unmute" } else { "Mute" }, t.name);
                     let r = ui.add_sized([84.0, 24.0], b);
                     r.widget_info(|| WidgetInfo::selected(Role::Button, true, !m, &tip));
-                    if r.on_hover_text(tip).clicked() {
+                    let r = r.on_hover_text(tip);
+                    if r.clicked() {
                         self.live.set_mute(t, (!m, s));
                     }
-                    if lamp(ui, "S", s, GOOD, &format!("Solo {} live", t.name)).clicked() {
+                    r.context_menu(|ui| self.learn_menu(ui, Dest::Mute(i as u8)));
+                    let r = lamp(ui, "S", s, GOOD, &format!("Solo {} live", t.name));
+                    if r.clicked() {
                         self.live.set_mute(t, (m, !s));
                     }
+                    r.context_menu(|ui| self.learn_menu(ui, Dest::Solo(i as u8)));
                 });
                 if i % 2 == 1 {
                     ui.end_row();

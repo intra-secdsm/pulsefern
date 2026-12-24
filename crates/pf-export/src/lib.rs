@@ -110,10 +110,11 @@ fn new_folder(parent: &Path, name: &str) -> Result<PathBuf, String> {
     Err(format!("{} already holds too many exports.", parent.display()))
 }
 
-/// Which tracks can be heard, going by mute and solo.
+/// Which tracks can be heard: by mute and solo, and because some only play
+/// external equipment.
 pub fn audible(p: &Project) -> Vec<bool> {
     let solo = p.tracks.iter().any(|t| t.solo);
-    p.tracks.iter().map(|t| !t.mute && (!solo || t.solo)).collect()
+    p.tracks.iter().map(|t| !t.mute && (!solo || t.solo) && t.midi.is_none_or(|m| m.sound)).collect()
 }
 
 /// Write every audible track to its own file in a new folder inside `parent`.

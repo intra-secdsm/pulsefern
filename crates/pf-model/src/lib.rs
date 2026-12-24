@@ -3,6 +3,7 @@
 //! This crate has no UI, audio-device or filesystem dependencies.
 pub mod genre;
 pub mod instrument;
+pub mod midi;
 pub mod params;
 pub mod pattern;
 pub mod performance;
@@ -12,6 +13,7 @@ pub mod time;
 
 pub use genre::*;
 pub use instrument::*;
+pub use midi::*;
 pub use params::*;
 pub use pattern::*;
 pub use performance::*;

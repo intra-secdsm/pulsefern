@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -23,10 +23,12 @@ pf-ui = { path = "crates/pf-ui" }
 pf-content = { path = "crates/pf-content" }
 pf-gen = { path = "crates/pf-gen" }
 pf-export = { path = "crates/pf-export" }
+pf-midi-io = { path = "crates/pf-midi-io" }
 serde = { version = "1.0.230", features = ["derive", "rc"] }
 serde_json = "1.0.157"
 rtrb = "0.3.6"
 cpal = "0.18.2"
+midir = "0.11.2"
 symphonia = { version = "0.6.1", features = ["mp3"] }
 hound = "3.5.1"
 midly = { version = "0.5.3", default-features = false, features = ["std"] }

@@ -1,5 +1,5 @@
 {
-  "schema": 3,
+  "schema": 4,
   "name": "Fixture: timing",
   "notes": "An impulse on every sixteenth for four bars at 120 BPM, for checking event times (fixture version 2)",
   "genre": "",

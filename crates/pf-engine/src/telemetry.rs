@@ -44,6 +44,7 @@ pub struct Telemetry {
     /// Channels reset after producing a non-finite value.
     pub faults: AtomicU64,
     pub scope: Scope,
+    pub midi: crate::MidiStatus,
 }
 
 /// Frames the display can look back on.

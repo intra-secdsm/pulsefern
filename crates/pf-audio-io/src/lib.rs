@@ -6,7 +6,7 @@ pub use stats::{Report, Stats};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{BufferSize, ErrorKind, FromSample, SampleFormat, SizedSample, StreamConfig, SupportedBufferSize};
-use pf_engine::Engine;
+use pf_engine::{Due, Engine};
 use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
@@ -283,10 +283,14 @@ impl Callback {
         let frames = out.len() / self.channels;
         pf_rtcheck::section(|| {
             let gain = self.stats.monitor();
+            let mut done = 0;
             for part in out.chunks_mut(CHUNK * self.channels) {
                 let n = part.len() / self.channels;
                 let buf = &mut self.scratch[..n * 2];
-                self.engine.process(buf);
+                // When the part is due, for matching received MIDI.
+                let at = t + Duration::from_secs_f64(done as f64 / self.rate as f64);
+                self.engine.process_at(buf, Some(Due { at, block: frames as u32 }));
+                done += n;
                 for (o, s) in part.chunks_exact_mut(self.channels).zip(buf.as_chunks::<2>().0) {
                     let [l, r] = s.map(|x| (x * gain).clamp(-1.0, 1.0));
                     if let [mono] = o {

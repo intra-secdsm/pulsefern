@@ -75,6 +75,8 @@ together and have the same length.
 
 ## MIDI files
 
+This is about files. For keyboards, controllers and external equipment see [midi.md](midi.md).
+
 ### Export
 
 *Notes (MIDI)* in the export window writes the song, one pass of a scene, or a pattern as a

@@ -137,6 +137,10 @@ impl Voice {
     pub fn set_param(&mut self, id: u16, v: f32) {
         each!(self, Voice::Drums(d) => d.set_param(id, v), s => s.set_param(id, v))
     }
+    /// Bend every note by this many semitones. Drums have no use for it.
+    pub fn bend(&mut self, semitones: f32) {
+        each!(self, Voice::Drums(_) => {}, v => v.bend.target = semitones)
+    }
     /// Release every note, letting envelopes finish.
     pub fn release_all(&mut self) {
         each!(self, Voice::Drums(_) => {}, v => v.release_all())

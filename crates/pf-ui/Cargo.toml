@@ -14,6 +14,7 @@ workspace = true
 pf-model.workspace = true
 pf-engine.workspace = true
 pf-audio-io.workspace = true
+pf-midi-io.workspace = true
 pf-project.workspace = true
 pf-export.workspace = true
 pf-content.workspace = true
@@ -23,6 +24,7 @@ pf-rtcheck.workspace = true
 eframe.workspace = true
 egui.workspace = true
 rfd.workspace = true
+rtrb.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
@@ -30,3 +32,4 @@ serde_json.workspace = true
 egui_kittest = { version = "0.38.1", features = ["wgpu"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 hound.workspace = true
+midir.workspace = true

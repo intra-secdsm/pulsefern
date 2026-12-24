@@ -162,6 +162,8 @@ impl App {
                 self.arp_panel(ui, &track);
             }
             ui.add_space(4.0);
+            self.midi_out_panel(ui, &track);
+            ui.add_space(4.0);
             let i = self.track_index().unwrap_or(0) as u16;
             self.effects(ui, ChannelId::Track(i), &track.effects, color);
         });

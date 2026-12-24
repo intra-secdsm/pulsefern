@@ -162,6 +162,8 @@ pub struct TrackRt {
     pub id: TrackId,
     pub voice: Voice,
     pub ch: Channel,
+    /// Whether mute and solo let notes out to the track's MIDI output.
+    pub sends: bool,
     base: Base,
     /// Channel and effect locks held by sounding notes, newest last.
     held: Vec<(Target, f32, u32)>,
@@ -183,6 +185,7 @@ impl TrackRt {
             id: t.id,
             voice: Voice::new(&t.instrument, assets, rate),
             ch: Channel::new(&t.strip, &t.effects, rate, false),
+            sends: true,
             base: Base {
                 inst: (0..n).map(|i| t.instrument.param(i as u16).unwrap_or(0.0)).collect(),
                 strip: std::array::from_fn(|i| t.strip[i]),
@@ -277,6 +280,10 @@ impl TrackRt {
         self.ch.silence();
     }
 
+    pub fn bend(&mut self, semitones: f32) {
+        self.voice.bend(semitones);
+    }
+
     /// Render one block, splitting it at each of this track's events.
     #[allow(clippy::too_many_arguments)]
     pub fn render(
@@ -293,7 +300,7 @@ impl TrackRt {
         r.fill(0.0);
         self.voice.begin();
         let mut at = 0;
-        for e in events.iter().filter(|e| e.track == index && !matches!(e.kind, EventKind::Click(_))) {
+        for e in events.iter().filter(|e| e.track == index && matches!(e.kind, EventKind::On(_) | EventKind::Off)) {
             let to = (e.offset as usize).min(QUANTUM);
             if to > at {
                 self.voice.render(l, r, at, to, c);
@@ -311,7 +318,7 @@ impl TrackRt {
                     len_samples: h.len as f32 * c.tick_len,
                     locks: h.locks(),
                 }),
-                EventKind::Click(_) => {}
+                EventKind::Click(_) | EventKind::Pulse(_) => {}
             }
         }
         if at < QUANTUM {

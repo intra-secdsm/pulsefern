@@ -55,7 +55,7 @@ impl Rig {
             let on = match e.kind {
                 EventKind::On(h) => Some((h.pitch, h.vel)),
                 EventKind::Off => None,
-                EventKind::Click(_) => continue,
+                EventKind::Click(_) | EventKind::Pulse(_) => continue,
             };
             self.events.push(Ev { sample: self.now + e.offset as u64, track: e.track, id: e.id, on });
         }

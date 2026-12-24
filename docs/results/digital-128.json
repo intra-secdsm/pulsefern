@@ -3,12 +3,12 @@
     "budget_us": 2666.6666666666665,
     "count": 30000,
     "heap_operations": 0,
-    "max_us": 1197.938,
+    "max_us": 1186.657,
     "missed_deadlines": 0,
-    "p50_us": 805.623,
-    "p95_us": 823.082,
-    "p99_load_percent": 31.5732375,
-    "p99_us": 841.953
+    "p50_us": 807.571,
+    "p95_us": 822.852,
+    "p99_load_percent": 31.558575000000005,
+    "p99_us": 841.562
   },
   "config": {
     "audio_seconds_per_run": 16.0,
@@ -18,13 +18,13 @@
     "seed": 42,
     "tracks": 4
   },
-  "cpu_percent_of_real_time": 29.95603995375,
-  "cpu_seconds": 23.964831963,
+  "cpu_percent_of_real_time": 30.018631958750007,
+  "cpu_seconds": 24.014905567000003,
   "dropped_events": 0,
   "fixture": {
     "file": "digital.json",
     "name": "Fixture: digital",
-    "sha256": "a960ae0e214421402954315afd46b04daf1e83221e5e0896f75868a1c0905665",
+    "sha256": "d6fa0cad8244c4c89b95df8e995729ad674e2ce6b48a8182fd4f82933b940c73",
     "version": 2
   },
   "host": {
@@ -35,23 +35,23 @@
     "logical_cpus": 32,
     "os": "linux",
     "os_release": "Ubuntu 26.04.1 LTS",
-    "render_cli": "0.2.0",
+    "render_cli": "0.3.0",
     "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25)"
   },
   "kind": "headless throughput; no audio device or driver is involved",
   "non_finite_resets": 0,
-  "peak_rss_bytes": 16896000,
+  "peak_rss_bytes": 16523264,
   "peak_voices": 33,
   "real_time_factor": {
-    "max": 3.3384646007195546,
-    "median": 3.3375997314433756,
-    "min": 3.336420039014528
+    "max": 3.333060091150223,
+    "median": 3.330538233242331,
+    "min": 3.3274855042445735
   },
   "render_seconds": {
-    "max": 4.795559256,
-    "median": 4.7938642399999996,
-    "min": 4.792622332
+    "max": 4.808435673,
+    "median": 4.804028322,
+    "min": 4.800393501
   },
-  "rss_bytes": 11214848,
+  "rss_bytes": 11239424,
   "stuck_after_stop": 0
 }

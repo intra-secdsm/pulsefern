@@ -1,12 +1,23 @@
 //! Owns the output stream and the link to the engine, and keeps both alive.
 use pf_audio_io::*;
-use pf_engine::{ChannelId, Command, Engine, Mode, PREVIEW, Remote, Syncer, Telemetry, TrackRt};
+use pf_engine::{ChannelId, Command, Engine, MidiSetup, Mode, PREVIEW, Played, Remote, Syncer, Telemetry, TrackRt};
+use pf_midi_io::{Midi, MidiConfig, TrackRoute};
 use pf_model::*;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 const RETRY: Duration = Duration::from_secs(2);
+
+/// Where playback was when an engine was replaced.
+struct Resume {
+    playing: bool,
+    tick: u64,
+    song: bool,
+    scene: u32,
+    /// While following: number of a received clock pulse and its tick.
+    clock: Option<(u64, u64)>,
+}
 
 pub struct Audio {
     output: Option<Output>,
@@ -23,6 +34,14 @@ pub struct Audio {
     pub metronome: bool,
     /// Commands to send later: ends of tapped notes and preview phrases.
     later: Vec<(Instant, Command)>,
+    /// Absent in tests, which have no devices.
+    pub midi: Option<Midi>,
+    played: Option<rtrb::Consumer<Played>>,
+    setup: MidiSetup,
+    /// Clock pulses received before the current engine was attached.
+    before: u64,
+    /// What the MIDI input was last told about the tracks.
+    routes: (Vec<TrackRoute>, Option<usize>),
 }
 
 impl Audio {
@@ -39,24 +58,35 @@ impl Audio {
             looped: None,
             metronome: false,
             later: vec![],
+            midi: None,
+            played: None,
+            setup: MidiSetup::default(),
+            before: 0,
+            routes: (vec![], None),
         }
     }
 
     /// Open the configured device, falling back to the default one and finally
     /// to a silent clock, so that editing always works.
     pub fn open(&mut self, p: &Project) {
-        let resume = self
-            .telemetry()
-            .map(|t| (t.playing.load(Relaxed), t.tick.load(Relaxed), t.song_mode.load(Relaxed), t.scene.load(Relaxed)));
-        self.output = None;
-        self.syncer = None;
+        self.reopen(p, false);
+    }
+
+    /// While `retrying`, the silent engine keeps running until a device works,
+    /// so that external equipment is not interrupted by each attempt.
+    fn reopen(&mut self, p: &Project, retrying: bool) {
+        let mut resume = self.place();
+        if !retrying {
+            self.output = None;
+            self.syncer = None;
+        }
+        let old_error = self.error.take();
         let mut remote = None;
         let mut build = |rate| {
             let (e, r) = Engine::new(p, rate);
             remote = Some((r, rate));
             e
         };
-        self.error = None;
         self.retry = None;
         let mut out = Output::open(&self.config, &mut build);
         if let Err(e) = &out
@@ -71,6 +101,14 @@ impl Audio {
             self.error = Some(format!("{e} Using the default output with its own settings instead."));
             out = Output::open(&AudioConfig::default(), &mut build);
         }
+        if retrying {
+            if out.is_err() {
+                self.error = old_error;
+                self.retry = Some(Instant::now() + RETRY);
+                return;
+            }
+            resume = self.place();
+        }
         let out = out.unwrap_or_else(|e| {
             self.error = Some(format!("{e} Playing silently; retrying in the background."));
             self.retry = Some(Instant::now() + RETRY);
@@ -78,16 +116,42 @@ impl Audio {
         });
         out.stats.set_monitor(self.monitor);
         self.output = Some(out);
-        self.syncer = remote.map(|(r, rate): (Remote, u32)| Syncer::new(r, p, rate));
+        self.syncer = remote.map(|(mut r, rate): (Remote, u32)| {
+            if let Some(link) = r.midi.take() {
+                if let Some(m) = &self.midi {
+                    self.before = m.connect(link.live, link.out, rate);
+                }
+                self.played = Some(link.played);
+            }
+            Syncer::new(r, p, rate)
+        });
+        self.send(Command::Midi(self.setup));
         if self.metronome {
             self.send(Command::Metronome(true));
         }
         self.send(Command::Loop(self.looped));
-        if let Some((playing, tick, song, scene)) = resume {
-            self.send(Command::SetMode(if song { Mode::Song } else { Mode::Scene }));
-            self.send(Command::Launch(scene as usize, pf_engine::Quant::Now));
-            self.send(if playing { Command::Play { tick, count_in: 0 } } else { Command::Seek(tick) });
+        if let Some(r) = resume {
+            self.send(Command::SetMode(if r.song { Mode::Song } else { Mode::Scene }));
+            self.send(Command::Launch(r.scene as usize, pf_engine::Quant::Now));
+            self.send(match r.clock {
+                // The other side has gone on in the meantime.
+                Some((pulse, tick)) => {
+                    Command::Rejoin { tick: tick + self.before.saturating_sub(pulse) * pf_engine::CLOCK_TICKS }
+                }
+                None if r.playing => Command::Play { tick: r.tick, count_in: 0 },
+                None => Command::Seek(r.tick),
+            });
         }
+    }
+    fn place(&self) -> Option<Resume> {
+        let t = self.telemetry()?;
+        Some(Resume {
+            playing: t.playing.load(Relaxed),
+            tick: t.tick.load(Relaxed),
+            song: t.song_mode.load(Relaxed),
+            scene: t.scene.load(Relaxed),
+            clock: t.midi.place().map(|(n, tick)| (self.before + n as u64, tick)),
+        })
     }
 
     /// Push edits, notice lost devices and finish background scans.
@@ -107,7 +171,7 @@ impl Audio {
             _ => {}
         }
         if self.retry.is_some_and(|t| Instant::now() >= t) {
-            self.open(p);
+            self.reopen(p, true);
         }
         if let Some(s) = &mut self.syncer {
             s.sync(p);
@@ -117,6 +181,41 @@ impl Audio {
             let c = self.later.remove(i).1;
             self.send(c);
         }
+    }
+
+    /// Tell the MIDI side what it needs to know about the project.
+    pub fn update_midi(&mut self, p: &Project, c: &MidiConfig, selected: Option<usize>) {
+        let setup = MidiSetup {
+            notes: self.midi.is_some() && c.sends_notes(),
+            clock: self.midi.is_some() && c.sends_clock(),
+            follow: self.midi.is_some() && c.clock_in.is_some(),
+            // What is computed now is heard a buffer later.
+            // Rounded, so that it does not change all the time.
+            ahead: ((self.block_seconds() * 1e3 * 2.0).round() / 2e3) as f32 + c.ahead_ms / 1e3,
+        };
+        if setup != self.setup {
+            self.setup = setup;
+            self.send(Command::Midi(setup));
+        }
+        if let Some(m) = &self.midi {
+            let now = (p.tracks.iter().map(|t| TrackRoute::of(p, t, c.pads_in_order)).collect(), selected);
+            if now != self.routes {
+                m.router().set_tracks(now.0.clone(), now.1);
+                self.routes = now;
+            }
+        }
+    }
+    /// The next note played by hand.
+    pub fn played(&mut self) -> Option<Played> {
+        self.played.as_mut()?.pop().ok()
+    }
+    /// Length of an audio buffer as received.
+    pub fn block_seconds(&self) -> f64 {
+        self.output.as_ref().map_or(0.0, |o| o.stats.typical_frames() as f64 / o.rate as f64)
+    }
+    pub fn ticks_per_second(&self, own: Tempo) -> f64 {
+        let ext = self.telemetry().map(|t| &t.midi).filter(|_| self.setup.follow).map(|m| m.bpm.get() as f64);
+        ext.filter(|b| *b > 1.0).unwrap_or(own.bpm()) / 60.0 * PPQ as f64
     }
 
     pub fn rescan(&mut self) {

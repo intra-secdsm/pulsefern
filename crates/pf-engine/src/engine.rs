@@ -1,4 +1,5 @@
-use crate::{Channel, Keys, Telemetry, TrackRt};
+use crate::midi::{LIVE_PER_CALL, MidiState, SIXTEENTH, Step};
+use crate::*;
 use pf_dsp::*;
 use pf_instruments::Trigger;
 use pf_model::*;
@@ -6,6 +7,7 @@ use pf_sequencer::*;
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
+use std::time::Instant;
 
 pub const COMMAND_CAPACITY: usize = 4096;
 /// Commands handled per callback, which bounds the time spent on them.
@@ -38,10 +40,23 @@ pub enum ChannelId {
     Master,
 }
 
+/// When a part of the output is due.
+#[derive(Clone, Copy, Debug)]
+pub struct Due {
+    pub at: Instant,
+    /// Frames in the whole callback; what is computed now is heard this much later.
+    pub block: u32,
+}
+
 pub enum Command {
     Play {
         tick: u64,
         count_in: u32,
+    },
+    /// Go on following a received clock after a change of engine. `tick`
+    /// belongs to the last pulse that the new engine did not receive.
+    Rejoin {
+        tick: u64,
     },
     Pause,
     Stop,
@@ -57,8 +72,13 @@ pub enum Command {
     Bypass(ChannelId, u8, bool),
     /// Choose the track the sidechain in a slot listens to.
     Key(ChannelId, u8, Option<u16>),
-    /// Open or close a track after mute and solo have been resolved.
-    Gate(u16, bool),
+    /// Open or close a track after mute and solo have been resolved: its
+    /// sound, and the notes for its MIDI output.
+    Gate {
+        track: u16,
+        sound: bool,
+        notes: bool,
+    },
     NoteOn {
         track: u16,
         pitch: u8,
@@ -71,6 +91,7 @@ pub enum Command {
     Preview(Option<Box<TrackRt>>),
     /// The performance filter and beat repeat over the whole mix.
     Perform(Perform),
+    Midi(MidiSetup),
     Panic,
 }
 
@@ -137,6 +158,7 @@ pub struct Engine {
     click: Decay,
     click_osc: Osc,
     click_hz: f32,
+    midi: Box<MidiState>,
 }
 
 /// The interface's end of the engine queues.
@@ -144,6 +166,8 @@ pub struct Remote {
     pub commands: Producer<Command>,
     pub garbage: Consumer<Garbage>,
     pub telemetry: Arc<Telemetry>,
+    /// Taken by whoever connects MIDI devices.
+    pub midi: Option<MidiLink>,
 }
 
 impl Engine {
@@ -163,7 +187,8 @@ impl Engine {
         let mut tracks: Vec<_> = p.tracks.iter().map(|t| Some(Box::new(TrackRt::new(t, &assets, fr)))).collect();
         for (i, t) in tracks.iter_mut().enumerate() {
             if let Some(t) = t {
-                t.ch.snap_gate(audible(p, i));
+                t.sends = audible(p, i);
+                t.ch.snap_gate(heard(p, i));
                 t.ch.set_keys(p, &p.tracks[i].effects);
             }
         }
@@ -171,6 +196,7 @@ impl Engine {
         let mut sweep = SweepFilter::default();
         sweep.amount.snap(perform.filter);
         sweep.resonance.snap(perform.resonance);
+        let (midi, link) = MidiState::new(rate);
         let e = Self {
             rate,
             seq: Sequencer::new(rate),
@@ -195,8 +221,9 @@ impl Engine {
             click: Decay::default(),
             click_osc: Osc::default(),
             click_hz: 1_000.0,
+            midi: Box::new(midi),
         };
-        (e, Remote { commands: ctx, garbage: grx, telemetry })
+        (e, Remote { commands: ctx, garbage: grx, telemetry, midi: Some(link) })
     }
 
     pub fn rate(&self) -> u32 {
@@ -237,30 +264,292 @@ impl Engine {
         for t in self.tracks.iter_mut().flatten() {
             t.release_all();
         }
+        self.midi.sender.end_all(self.seq.now());
+    }
+
+    // ----- Transport, with or without an external clock -----
+
+    fn start(&mut self, tick: u64, count_in: u32) {
+        self.release_all();
+        if self.midi.setup.follow {
+            // The next pulse starts playback.
+            self.midi.follow.halt();
+            self.midi.follow.armed = Some(tick);
+            self.seq.pause();
+            self.seq.seek(&self.song, tick);
+            return;
+        }
+        self.halt_receivers();
+        self.seq.play(&self.song, tick, count_in);
+        self.cue(tick);
+    }
+    fn pause(&mut self) {
+        self.midi.follow.halt();
+        self.seq.pause();
+        self.release_all();
+    }
+    fn stop(&mut self) {
+        self.midi.follow.halt();
+        self.seq.stop();
+        self.release_all();
+    }
+    fn seek(&mut self, tick: u64) {
+        self.release_all();
+        if self.seq.is_playing() {
+            self.halt_receivers();
+        }
+        self.seq.seek(&self.song, tick);
+        self.cue(tick);
+    }
+    /// Tell receivers of our clock to stop, ahead of a jump.
+    fn halt_receivers(&mut self) {
+        if self.midi.setup.clock && self.midi.was_playing {
+            self.midi.sender.send(self.seq.now(), OutPort::Clock, &[0xFC]);
+        }
+        self.midi.was_playing = false;
+    }
+    /// Receivers can only start on a sixteenth note.
+    fn cue(&mut self, tick: u64) {
+        if self.midi.setup.clock && self.seq.is_playing() {
+            self.midi.announce(self.seq.now(), tick.div_ceil(SIXTEENTH) * SIXTEENTH);
+            self.midi.joining = true;
+        }
+    }
+
+    // ----- Playing by hand -----
+
+    fn live_on(&mut self, id: u32, track: u16, pitch: u8, vel: u8, not_to: Option<u8>, waited: f32) {
+        let len = self.rate as f32 * 0.25;
+        let Some(t) = self.track(track) else { return };
+        t.release(id);
+        t.trigger(&Trigger { id, pitch, vel, accent: false, glide: false, slide: 0, len_samples: len, locks: &[] });
+        if track == PREVIEW {
+            return;
+        }
+        let sends = t.sends;
+        if let Some(m) = self.song.tracks.get(track as usize).and_then(|t| t.midi)
+            && sends
+            && self.midi.setup.notes
+            && not_to != Some(m.port)
+        {
+            let to = (m.port, m.channel, m.note(pitch));
+            self.midi.sender.note_on(self.seq.now(), id, track, to, vel);
+        }
+        self.report(id, track, pitch, vel, waited);
+    }
+    fn live_off(&mut self, id: u32, waited: f32) {
+        for t in self.tracks.iter_mut().flatten() {
+            t.release(id);
+        }
+        self.midi.sender.note_off(self.seq.now(), id);
+        self.report(id, 0, 0, 0, waited);
+    }
+    fn report(&mut self, id: u32, track: u16, pitch: u8, vel: u8, waited: f32) {
+        let left = self.seq.count_in_left().unwrap_or(0) as i32;
+        let at = self.seq.track_position(&self.song, track as usize).filter(|_| self.seq.is_playing());
+        let at = at.and_then(|(p, tick)| {
+            Some((self.song.tracks.get(track as usize)?.patterns.get(p)?.id, tick as i32 - left))
+        });
+        let _ = self.midi.played.push(Played { id, track, pitch, vel, at, tick: self.seq.monotonic(), waited });
+    }
+
+    /// The first frame of the next block that has not left the engine.
+    fn head(&self) -> u64 {
+        self.seq.now() - (QUANTUM - self.used) as u64
+    }
+
+    /// Act on something a device has sent. `at` is the time in frames.
+    fn receive(&mut self, m: LiveMsg, at: f64) {
+        let follow = self.midi.setup.follow;
+        self.midi.pulses = self.midi.pulses.wrapping_add((m == LiveMsg::Clock) as u32);
+        let waited = ((self.head() as f64 - at) / self.rate as f64) as f32;
+        let to = |s: &Self, track: u16, not_to: Option<u8>| {
+            let m = s.song.tracks.get(track as usize)?.midi?;
+            (s.midi.setup.notes && not_to != Some(m.port)).then_some(m)
+        };
+        match m {
+            LiveMsg::NoteOn { id, track, pitch, vel, not_to } => self.live_on(id, track, pitch, vel, not_to, waited),
+            LiveMsg::NoteOff { id } => self.live_off(id, waited),
+            LiveMsg::Bend { track, semitones, raw, not_to } => {
+                if let Some(t) = self.track(track) {
+                    t.bend(semitones);
+                }
+                if let Some(m) = to(self, track, not_to) {
+                    let b = [0xE0 | m.channel, (raw & 0x7F) as u8, (raw >> 7) as u8 & 0x7F];
+                    self.midi.sender.send(self.seq.now(), OutPort::Notes(m.port), &b);
+                }
+            }
+            LiveMsg::Pass { track, status, data, not_to } => {
+                if let Some(m) = to(self, track, not_to) {
+                    let b = [status & 0xF0 | m.channel, data[0], data[1]];
+                    // Channel pressure and program change have one data byte.
+                    let n = if matches!(status & 0xF0, 0xC0 | 0xD0) { 2 } else { 3 };
+                    self.midi.sender.send(self.seq.now(), OutPort::Notes(m.port), &b[..n]);
+                }
+            }
+            _ if !follow => {}
+            LiveMsg::Clock => self.pulse(at),
+            LiveMsg::Start => {
+                self.release_all();
+                self.midi.follow.halt();
+                self.seq.pause();
+                self.seq.seek(&self.song, 0);
+                self.midi.follow.armed = Some(0);
+            }
+            LiveMsg::Continue => {
+                if !self.midi.follow.running() {
+                    self.midi.follow.armed = Some(self.seq.position());
+                }
+            }
+            LiveMsg::Stop => {
+                // The other side goes on with the pulse after its latest one.
+                // Stay exactly there, or each stop would add an error.
+                let done = self.midi.follow.base().and_then(|b| self.seq.elapsed_since(b));
+                let to = done.and_then(|d| Some(self.midi.follow.distance(d)? + self.seq.exact_position()?));
+                self.pause();
+                if let Some(to) = to {
+                    let by = to.round() as i64 + PULSE as i64 - self.seq.position() as i64;
+                    self.seq.shift(&self.song, by);
+                }
+            }
+            LiveMsg::Position(u) => {
+                let tick = u as u64 * SIXTEENTH;
+                self.release_all();
+                self.seq.seek(&self.song, tick);
+                if let Some(t) = &mut self.midi.follow.armed {
+                    *t = tick;
+                }
+            }
+        }
+    }
+
+    fn pulse(&mut self, at: f64) {
+        let f = &mut self.midi.follow;
+        if let Step::Start(tick) = f.pulse(at, self.song.tempo) {
+            let t = f.tempo(1.0);
+            self.release_all();
+            self.seq.set_external(&self.song, Some(t));
+            self.seq.play(&self.song, tick, 0);
+            self.midi.follow.started(self.seq.monotonic());
+            self.cue(tick);
+        }
+        let ahead = self.midi.setup.ahead as f64 * self.rate as f64;
+        let now = self.seq.now() as f64 + ahead;
+        let tm = &self.telemetry.midi;
+        let f = &self.midi.follow;
+        tm.bpm.set(f.filter.bpm() as f32);
+        tm.jitter_ms.set(f.filter.jitter_ms() as f32);
+        if !self.seq.is_playing() {
+            return;
+        }
+        let Some(done) = f.base().and_then(|b| self.seq.elapsed_since(b)) else { return };
+        let (err, step) = f.correct(now, done);
+        let here = self.seq.exact_position().unwrap_or(0.0) + f.distance(done).unwrap_or(0.0);
+        tm.set_place(self.midi.pulses, here.round().max(0.0) as u64);
+        tm.error_ms.set((err * f.filter.period / PULSE as f64 * 1e3 / self.rate as f64) as f32);
+        match step {
+            Step::Tempo(t) => self.seq.set_external(&self.song, Some(t)),
+            Step::Jump(by) => {
+                let t = f.tempo(1.0);
+                self.release_all();
+                self.seq.set_external(&self.song, Some(t));
+                self.seq.shift(&self.song, by);
+                // The jump itself is not on the monotonic line.
+                if let Some(b) = self.midi.follow.base() {
+                    self.midi.follow.shift(b.wrapping_sub(by as u64));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Clock, start and stop for others, and notes of tracks with an output.
+    fn transmit(&mut self, from: u64) {
+        let m = &mut *self.midi;
+        let playing = self.seq.is_playing() && !self.seq.counting_in();
+        if m.setup.clock {
+            if m.was_playing && !self.seq.is_playing() {
+                m.sender.send(from, OutPort::Clock, &[0xFC]);
+                (m.joining, m.announced) = (false, None);
+            }
+            if !playing && !self.events.iter().any(|e| matches!(e.kind, EventKind::Pulse(_))) {
+                // Receivers like to know the tempo before the start.
+                let heard = m.setup.follow && m.follow.filter.period > 0.0;
+                let tempo = if heard { m.follow.steady } else { self.song.tempo };
+                let gap = self.rate as f64 * 60.0 / (24.0 * tempo.bpm());
+                while m.idle < QUANTUM as f64 {
+                    m.sender.send(from + m.idle as u64, OutPort::Clock, &[0xF8]);
+                    m.idle += gap.max(QUANTUM as f64);
+                }
+                m.idle -= QUANTUM as f64;
+            } else {
+                m.idle = 0.0;
+            }
+        }
+        m.was_playing = self.seq.is_playing();
+        for e in &self.events {
+            let frame = from + e.offset as u64;
+            match &e.kind {
+                EventKind::Pulse(t) if m.setup.clock => {
+                    if m.joining && t.is_multiple_of(SIXTEENTH) {
+                        m.announce(frame, *t);
+                        m.sender.send(frame, OutPort::Clock, &[if *t == 0 { 0xFA } else { 0xFB }]);
+                        (m.joining, m.announced) = (false, None);
+                    } else if m.joining && (*t + PULSE).is_multiple_of(SIXTEENTH) {
+                        // A loop may have led elsewhere than announced.
+                        m.announce(frame, *t + PULSE);
+                    }
+                    m.sender.send(frame, OutPort::Clock, &[0xF8]);
+                }
+                EventKind::Off => m.sender.note_off(frame, e.id),
+                EventKind::On(h) if m.setup.notes => {
+                    let i = e.track as usize;
+                    if let Some(to) = self.song.tracks.get(i).and_then(|t| t.midi)
+                        && self.tracks.get(i).and_then(|t| t.as_ref()).is_some_and(|t| t.sends)
+                    {
+                        m.sender.note_on(frame, e.id, e.track, (to.port, to.channel, to.note(h.pitch)), h.vel);
+                    }
+                }
+                _ => {}
+            }
+        }
+        m.sender.flush();
+    }
+
+    fn sync_state(&mut self) {
+        let f = &mut self.midi.follow;
+        let state = if !self.midi.setup.follow {
+            SyncState::Off
+        } else if !f.filter.alive(self.seq.now() as f64) {
+            SyncState::NoClock
+        } else if f.running() {
+            SyncState::Running
+        } else {
+            SyncState::Ready
+        };
+        if state == SyncState::NoClock && self.midi.follow.running() {
+            // Without a clock there is nothing to follow, and notes must end.
+            self.pause();
+        } else if state == SyncState::Running && !self.seq.is_playing() {
+            self.midi.follow.halt(); // the song has ended
+        }
+        self.telemetry.midi.set_state(state);
     }
 
     pub fn handle(&mut self, c: Command) {
         match c {
-            Command::Play { tick, count_in } => {
-                self.release_all();
-                self.seq.play(&self.song, tick, count_in);
+            Command::Play { tick, count_in } => self.start(tick, count_in),
+            Command::Rejoin { tick } => {
+                let next = tick + (self.midi.pulses as u64 + 1) * PULSE;
+                let next = self.seq.looped(&self.song, next);
+                self.start(next, 0);
             }
-            Command::Pause => {
-                self.seq.pause();
-                self.release_all();
-            }
-            Command::Stop => {
-                self.seq.stop();
-                self.release_all();
-            }
-            Command::Seek(t) => {
-                self.release_all();
-                self.seq.seek(&self.song, t);
-            }
+            Command::Pause => self.pause(),
+            Command::Stop => self.stop(),
+            Command::Seek(t) => self.seek(t),
             Command::SetMode(m) => {
                 if m != self.seq.mode {
-                    self.release_all();
-                    self.seq.stop();
+                    self.stop();
                     self.seq.mode = m;
                     self.seq.seek(&self.song, 0);
                 }
@@ -290,6 +579,7 @@ impl Engine {
                 std::mem::swap(&mut self.tracks, &mut l.tracks);
                 self.keys[0] = [[0.0; QUANTUM]; MAX_TRACKS];
                 std::mem::swap(&mut self.song, &mut l.song);
+                self.midi.sender.remap(self.seq.now(), &l.map);
                 self.seq.remap_tracks(&l.map);
                 self.seq.song_changed(&self.song);
                 self.discard(Garbage::Layout(l));
@@ -324,31 +614,19 @@ impl Engine {
                     f.key = k;
                 }
             }
-            Command::Gate(i, open) => {
-                if let Some(c) = self.channel(ChannelId::Track(i)) {
-                    c.set_gate(open);
-                }
-            }
-            Command::NoteOn { track, pitch, vel } => {
-                let len = self.rate as f32 * 0.25;
+            Command::Gate { track, sound, notes } => {
                 if let Some(t) = self.track(track) {
-                    let id = LIVE | pitch as u32;
-                    t.release(id);
-                    t.trigger(&Trigger {
-                        id,
-                        pitch,
-                        vel,
-                        accent: false,
-                        glide: false,
-                        slide: 0,
-                        len_samples: len,
-                        locks: &[],
-                    });
+                    t.sends = notes;
+                    t.ch.set_gate(sound);
                 }
             }
+            Command::NoteOn { track, pitch, vel } => self.live_on(LIVE | pitch as u32, track, pitch, vel, None, 0.0),
             Command::NoteOff { track, pitch } => {
-                if let Some(t) = self.track(track) {
-                    t.release(LIVE | pitch as u32);
+                let id = LIVE | pitch as u32;
+                if track != PREVIEW {
+                    self.live_off(id, 0.0);
+                } else if let Some(t) = self.track(track) {
+                    t.release(id);
                 }
             }
             Command::Preview(p) => {
@@ -357,8 +635,10 @@ impl Engine {
                 }
             }
             Command::Perform(p) => self.perform = p,
+            Command::Midi(m) => self.set_midi(m),
             Command::Panic => {
                 self.release_all();
+                self.midi.sender.panic();
                 self.repeater.clear();
                 self.sweep.clear();
                 self.tracks.iter_mut().flatten().chain(&mut self.preview).for_each(|t| t.silence());
@@ -368,8 +648,46 @@ impl Engine {
         }
     }
 
+    fn set_midi(&mut self, new: MidiSetup) {
+        let old = std::mem::replace(&mut self.midi.setup, new);
+        let now = self.seq.now();
+        if old.notes && !new.notes {
+            self.midi.sender.end_all(now);
+        }
+        if old.clock && !new.clock && self.midi.was_playing {
+            self.midi.sender.send(now, OutPort::Clock, &[0xFC]);
+        }
+        self.seq.pulses = new.clock;
+        if new.clock && !old.clock && self.seq.is_playing() {
+            // Those who join late start with the next sixteenth.
+            self.cue(self.seq.position());
+        }
+        if old.follow != new.follow {
+            self.pause();
+            self.midi.follow = crate::midi::Follower::new(self.rate);
+            self.seq.set_external(&self.song, None);
+        }
+    }
+
     /// Fill an interleaved stereo buffer of any length.
     pub fn process(&mut self, out: &mut [f32]) {
+        self.process_at(out, None);
+    }
+
+    /// The same, given the time at which the first frame is due. Received
+    /// MIDI is placed by it, and messages to be sent refer to it.
+    pub fn process_at(&mut self, out: &mut [f32], due: Option<Due>) {
+        let head = self.head();
+        // Always, so that the times are right as soon as something is sent.
+        if let Some(d) = due {
+            self.midi.sender.mark(head, d.at, d.block);
+        }
+        let now = due.map(|d| d.at);
+        for _ in 0..LIVE_PER_CALL {
+            let Ok(m) = self.midi.live.pop() else { break };
+            let ago = now.map_or(0.0, |n| n.saturating_duration_since(m.at).as_secs_f64());
+            self.receive(m.msg, head as f64 - ago * self.rate as f64);
+        }
         for _ in 0..COMMANDS_PER_CALL {
             let Ok(c) = self.commands.pop() else { break };
             self.handle(c);
@@ -397,8 +715,17 @@ impl Engine {
         }
         self.events.clear();
         let tick = self.seq.exact_position();
+        let from = self.seq.now();
         self.seq.advance(&self.song, QUANTUM as u32, &mut self.events);
-        let bpm = if playing { self.seq.tempo() } else { self.song.tempo };
+        self.transmit(from);
+        self.sync_state();
+        let bpm = if self.midi.setup.follow && self.midi.follow.filter.period > 0.0 {
+            self.midi.follow.steady
+        } else if playing {
+            self.seq.tempo()
+        } else {
+            self.song.tempo
+        };
         let c = Ctx { tick, ..Ctx::new(self.rate, bpm.bpm()) };
 
         let (mut ml, mut mr) = ([0.0; QUANTUM], [0.0; QUANTUM]);
@@ -469,6 +796,7 @@ impl Engine {
         tm.reduction.set(self.master.fx.iter().map(FxUnit::reduction_db).fold(0.0, f32::max));
         tm.voices.store(voices as u32, Relaxed);
         tm.dropped.store(self.seq.dropped, Relaxed);
+        tm.midi.dropped.store(self.midi.sender.dropped, Relaxed);
         if faults > 0 {
             tm.faults.fetch_add(faults, Relaxed);
         }
@@ -517,4 +845,10 @@ impl Engine {
 pub fn audible(p: &Project, track: usize) -> bool {
     let any = p.tracks.iter().any(|t| t.solo);
     p.tracks.get(track).is_some_and(|t| !t.mute && (!any || t.solo))
+}
+
+/// Whether a track's own instrument is heard: a track may be there only to
+/// play external equipment.
+pub fn heard(p: &Project, track: usize) -> bool {
+    audible(p, track) && p.tracks[track].midi.is_none_or(|m| m.sound)
 }

@@ -62,11 +62,14 @@ concurrent-queue 2.5.0: Apache-2.0 OR MIT  https://github.com/smol-rs/concurrent
 const-oid 0.10.3: Apache-2.0 OR MIT  https://github.com/RustCrypto/formats
 constant_time_eq 0.6.2: CC0-1.0 OR MIT-0 OR Apache-2.0  https://codeberg.org/cesarb/constant_time_eq
 cookie-factory 0.3.3: MIT  https://github.com/rust-bakery/cookie-factory
+core-foundation 0.10.1: MIT OR Apache-2.0  https://github.com/servo/core-foundation-rs
 core-foundation 0.9.4: MIT OR Apache-2.0  https://github.com/servo/core-foundation-rs
 core-foundation-sys 0.8.7: MIT OR Apache-2.0  https://github.com/servo/core-foundation-rs
 core-graphics 0.23.2: MIT OR Apache-2.0  https://github.com/servo/core-foundation-rs
 core-graphics-types 0.1.3: MIT OR Apache-2.0  https://github.com/servo/core-foundation-rs
 coreaudio-rs 0.14.2: MIT/Apache-2.0  https://github.com/RustAudio/coreaudio-rs.git
+coremidi 0.9.2: MIT  https://github.com/chris-zen/coremidi
+coremidi-sys 3.2.1: MIT  https://github.com/jonas-k/coremidi-sys
 cpal 0.18.2: Apache-2.0  https://github.com/RustAudio/cpal
 cpufeatures 0.3.2: MIT OR Apache-2.0  https://github.com/RustCrypto/utils
 crc32fast 1.5.6: MIT OR Apache-2.0  https://github.com/srijs/rust-crc32fast
@@ -82,6 +85,7 @@ dispatch 0.2.0: MIT  http://github.com/SSheldon/rust-dispatch
 dispatch2 0.3.1: Zlib OR Apache-2.0 OR MIT  https://github.com/madsmtm/objc2
 displaydoc 0.2.7: MIT OR Apache-2.0  https://github.com/yaahc/displaydoc
 dlib 0.5.3: MIT  https://github.com/elinorbgr/dlib
+dlopen2 0.9.0: MIT  https://github.com/OpenByteDev/dlopen2
 document-features 0.2.12: MIT OR Apache-2.0  https://github.com/slint-ui/document-features
 downcast-rs 1.2.1: MIT/Apache-2.0  https://github.com/marcianx/downcast-rs
 dpi 0.1.2: Apache-2.0 AND MIT  https://github.com/rust-windowing/winit
@@ -130,6 +134,7 @@ futures-util 0.3.34: MIT OR Apache-2.0  https://github.com/rust-lang/futures-rs
 gethostname 1.1.0: Apache-2.0  https://codeberg.org/swsnr/gethostname.rs.git
 getrandom 0.4.4: MIT OR Apache-2.0  https://github.com/rust-random/getrandom
 glifo 0.5.0: Apache-2.0 OR MIT  https://github.com/linebender/vello
+glob 0.3.4: MIT OR Apache-2.0  https://github.com/rust-lang/glob
 glow 0.17.0: MIT OR Apache-2.0 OR Zlib  https://github.com/grovesNL/glow
 glutin 0.32.3: Apache-2.0  https://github.com/rust-windowing/glutin
 glutin-winit 0.5.0: MIT  https://github.com/rust-windowing/glutin
@@ -160,8 +165,10 @@ image 0.25.10: MIT OR Apache-2.0  https://github.com/image-rs/image
 indexmap 2.15.0: Apache-2.0 OR MIT  https://github.com/indexmap-rs/indexmap
 itertools 0.15.0: MIT OR Apache-2.0  https://github.com/rust-itertools/itertools
 itoa 1.0.19: MIT OR Apache-2.0  https://github.com/dtolnay/itoa
+java-locator 0.1.10: MIT/Apache-2.0  https://github.com/astonbitecode/java-locator
 jni 0.22.5: MIT OR Apache-2.0  https://github.com/jni-rs/jni-rs
 jni-macros 0.22.5: MIT OR Apache-2.0  https://github.com/jni-rs/jni-rs
+jni-min-helper 0.4.7: MIT OR Apache-2.0  https://github.com/uglyoldbob/jni-min-helper
 jni-sys 0.3.1: MIT OR Apache-2.0  https://github.com/jni-rs/jni-sys
 jni-sys 0.4.1: MIT OR Apache-2.0  https://github.com/jni-rs/jni-sys
 jni-sys-macros 0.4.1: MIT OR Apache-2.0  https://github.com/jni-rs/jni-sys
@@ -186,6 +193,7 @@ mach2 0.6.0: BSD-2-Clause OR MIT OR Apache-2.0  https://github.com/JohnTitor/mac
 memchr 2.8.4: Unlicense OR MIT  https://github.com/BurntSushi/memchr
 memmap2 0.9.12: MIT OR Apache-2.0  https://github.com/RazrFalcon/memmap2-rs
 memoffset 0.9.1: MIT  https://github.com/Gilnaa/memoffset
+midir 0.11.2: MIT  https://github.com/Boddlnagg/midir
 midly 0.5.3: Unlicense  https://github.com/negamartin/midly
 miniz_oxide 0.8.9: MIT OR Zlib OR Apache-2.0  https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
 miniz_oxide 0.9.1: MIT OR Zlib OR Apache-2.0  https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
@@ -273,6 +281,7 @@ presser 0.3.1: MIT OR Apache-2.0  https://github.com/EmbarkStudios/presser
 primal-check 0.3.4: MIT OR Apache-2.0  https://github.com/huonw/primal
 proc-macro-crate 3.5.0: MIT OR Apache-2.0  https://github.com/bkchr/proc-macro-crate
 proc-macro2 1.0.107: MIT OR Apache-2.0  https://github.com/dtolnay/proc-macro2
+process_path 0.1.4: MIT/Apache-2.0  https://github.com/wesleywiser/process_path
 profiling 1.0.18: MIT OR Apache-2.0  https://github.com/aclysma/profiling
 pxfm 0.2.3: BSD-3-Clause OR Apache-2.0  https://github.com/awxkee/pxfm
 quick-error 2.0.1: MIT/Apache-2.0  http://github.com/tailhook/quick-error
@@ -408,7 +417,10 @@ wgpu-core-deps-windows-linux-android 30.0.2: MIT OR Apache-2.0  https://github.c
 wgpu-hal 30.0.2: MIT OR Apache-2.0  https://github.com/gfx-rs/wgpu
 wgpu-naga-bridge 30.0.2: MIT OR Apache-2.0  https://github.com/gfx-rs/wgpu
 wgpu-types 30.0.2: MIT OR Apache-2.0  https://github.com/gfx-rs/wgpu
+winapi 0.3.9: MIT/Apache-2.0  https://github.com/retep998/winapi-rs
+winapi-i686-pc-windows-gnu 0.4.0: MIT/Apache-2.0  https://github.com/retep998/winapi-rs
 winapi-util 0.1.11: Unlicense OR MIT  https://github.com/BurntSushi/winapi-util
+winapi-x86_64-pc-windows-gnu 0.4.0: MIT/Apache-2.0  https://github.com/retep998/winapi-rs
 windows 0.62.2: MIT OR Apache-2.0  https://github.com/microsoft/windows-rs
 windows-collections 0.3.2: MIT OR Apache-2.0  https://github.com/microsoft/windows-rs
 windows-core 0.62.2: MIT OR Apache-2.0  https://github.com/microsoft/windows-rs
@@ -902,7 +914,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-Applies to: ahash 0.8.17, arrayvec 0.7.9, async-channel 2.5.0, async-executor 1.14.1, async-io 2.7.0, async-lock 3.5.0, async-process 2.6.0, async-recursion 1.2.0, async-signal 0.2.15, async-task 4.8.0, atomic-waker 1.1.2, bitflags 1.3.2, bitflags 2.13.2, blocking 1.7.0, bumpalo 3.20.4, cfg-if 1.0.5, cgl 0.3.2, concurrent-queue 2.5.0, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.23.2, core-graphics-types 0.1.3, coreaudio-rs 0.14.2, crossbeam-utils 0.8.23, displaydoc 0.2.7, either 1.19.0, equivalent 1.0.3, errno 0.3.15, euclid 0.22.14, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, fixedbitset 0.5.9, flate2 1.1.11, fontique 0.13.0, form_urlencoded 1.2.3, futures-lite 2.7.0, gethostname 1.1.0, glow 0.17.0, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.2, hermit-abi 0.5.3, idna 1.1.0, idna_adapter 1.2.2, indexmap 2.15.0, itertools 0.15.0, js-sys 0.3.107, khronos-egl 6.0.0, lazy_static 1.5.1, linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, lock_api 0.4.14, log 0.4.35, num-complex 0.4.6, num-derive 0.4.2, num-integer 0.1.47, num-traits 0.2.19, once_cell 1.21.4, ordered-stream 0.2.1, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, parlance 0.1.1, percent-encoding 2.3.2, petgraph 0.8.3, piper 0.2.5, plain 0.2.3, png 0.18.1, polling 3.12.0, pollster 1.0.3, primal-check 0.3.4, regex-lite 0.1.9, renderdoc-sys 1.1.0, roxmltree 0.21.3, rtrb 0.3.6, rustc-hash 1.1.0, rustix 0.38.44, rustix 1.1.7, scoped-tls 1.0.1, scopeguard 1.2.0, send_wrapper 0.6.0, signal-hook-registry 1.4.9, simd_cesu8 1.2.1, smallvec 1.16.7, smol_str 0.2.2, stable_deref_trait 1.2.1, tempfile 3.27.0, ttf-parser 0.25.1, unicode-properties 0.1.5, unicode-segmentation 1.14.0, unicode-width 0.2.3, url 2.5.9, uuid 1.30.0, wasm-bindgen 0.2.130, wasm-bindgen-futures 0.4.80, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, web-sys 0.3.107, weezl 0.1.12, wl-clipboard-rs 0.9.5
+Applies to: ahash 0.8.17, arrayvec 0.7.9, async-channel 2.5.0, async-executor 1.14.1, async-io 2.7.0, async-lock 3.5.0, async-process 2.6.0, async-recursion 1.2.0, async-signal 0.2.15, async-task 4.8.0, atomic-waker 1.1.2, bitflags 1.3.2, bitflags 2.13.2, blocking 1.7.0, bumpalo 3.20.4, cfg-if 1.0.5, cgl 0.3.2, concurrent-queue 2.5.0, core-foundation 0.10.1, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.23.2, core-graphics-types 0.1.3, coreaudio-rs 0.14.2, crossbeam-utils 0.8.23, displaydoc 0.2.7, either 1.19.0, equivalent 1.0.3, errno 0.3.15, euclid 0.22.14, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, fixedbitset 0.5.9, flate2 1.1.11, fontique 0.13.0, form_urlencoded 1.2.3, futures-lite 2.7.0, gethostname 1.1.0, glob 0.3.4, glow 0.17.0, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.2, hermit-abi 0.5.3, idna 1.1.0, idna_adapter 1.2.2, indexmap 2.15.0, itertools 0.15.0, js-sys 0.3.107, khronos-egl 6.0.0, lazy_static 1.5.1, linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, lock_api 0.4.14, log 0.4.35, num-complex 0.4.6, num-derive 0.4.2, num-integer 0.1.47, num-traits 0.2.19, once_cell 1.21.4, ordered-stream 0.2.1, parking 2.2.1, parking_lot 0.12.5, parking_lot_core 0.9.12, parlance 0.1.1, percent-encoding 2.3.2, petgraph 0.8.3, piper 0.2.5, plain 0.2.3, png 0.18.1, polling 3.12.0, pollster 1.0.3, primal-check 0.3.4, regex-lite 0.1.9, renderdoc-sys 1.1.0, roxmltree 0.21.3, rtrb 0.3.6, rustc-hash 1.1.0, rustix 0.38.44, rustix 1.1.7, scoped-tls 1.0.1, scopeguard 1.2.0, send_wrapper 0.6.0, signal-hook-registry 1.4.9, simd_cesu8 1.2.1, smallvec 1.16.7, smol_str 0.2.2, stable_deref_trait 1.2.1, tempfile 3.27.0, ttf-parser 0.25.1, unicode-properties 0.1.5, unicode-segmentation 1.14.0, unicode-width 0.2.3, url 2.5.9, uuid 1.30.0, wasm-bindgen 0.2.130, wasm-bindgen-futures 0.4.80, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, web-sys 0.3.107, weezl 0.1.12, wl-clipboard-rs 0.9.5
 --------------------------------------------------------------------------------
 Apache License
                         Version 2.0, January 2004
@@ -1542,7 +1554,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-Applies to: as-raw-xcb-connection 1.0.1, atspi 0.29.0, atspi-common 0.13.0, atspi-proxies 0.13.0, codespan-reporting 0.13.1, cpal 0.18.2, hound 3.5.1, kurbo 0.13.2, nohash-hasher 0.2.0, peniko 0.6.1, polycool 0.4.0, raw-window-metal 1.1.0, self_cell 1.3.0, siphasher 1.0.5, static_assertions 1.1.0, sys-locale 0.3.2, utf8_iter 1.1.0, utf_types 1.0.0, x11rb 0.13.2, x11rb-protocol 0.13.2, zeroize 1.9.2, zeroize_derive 1.5.0, zune-core 0.5.6, zune-jpeg 0.5.19
+Applies to: as-raw-xcb-connection 1.0.1, atspi 0.29.0, atspi-common 0.13.0, atspi-proxies 0.13.0, codespan-reporting 0.13.1, cpal 0.18.2, hound 3.5.1, java-locator 0.1.10, kurbo 0.13.2, nohash-hasher 0.2.0, peniko 0.6.1, polycool 0.4.0, raw-window-metal 1.1.0, self_cell 1.3.0, siphasher 1.0.5, static_assertions 1.1.0, sys-locale 0.3.2, utf8_iter 1.1.0, utf_types 1.0.0, x11rb 0.13.2, x11rb-protocol 0.13.2, zeroize 1.9.2, zeroize_derive 1.5.0, zune-core 0.5.6, zune-jpeg 0.5.19
 --------------------------------------------------------------------------------
 Apache License
                            Version 2.0, January 2004
@@ -2167,7 +2179,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ================================================================================
-Applies to: bit-set 0.10.0, bit-vec 0.9.1, downcast-rs 1.2.1, poll-promise 0.3.0, presser 0.3.1
+Applies to: bit-set 0.10.0, bit-vec 0.9.1, downcast-rs 1.2.1, poll-promise 0.3.0, presser 0.3.1, process_path 0.1.4
 --------------------------------------------------------------------------------
 Apache License
                         Version 2.0, January 2004
@@ -2430,7 +2442,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-Applies to: bitflags 1.3.2, bitflags 2.13.2, log 0.4.35, num-complex 0.4.6, num-derive 0.4.2, num-integer 0.1.47, num-traits 0.2.19, regex-lite 0.1.9
+Applies to: bitflags 1.3.2, bitflags 2.13.2, glob 0.3.4, log 0.4.35, num-complex 0.4.6, num-derive 0.4.2, num-integer 0.1.47, num-traits 0.2.19, regex-lite 0.1.9
 --------------------------------------------------------------------------------
 Copyright (c) 2014 The Rust Project Developers
 
@@ -2952,7 +2964,7 @@ option. All files in the project carrying such notice may not be
 copied, modified, or distributed except according to those terms.
 
 ================================================================================
-Applies to: cgl 0.3.2, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.23.2, core-graphics-types 0.1.3, euclid 0.22.14
+Applies to: cgl 0.3.2, core-foundation 0.10.1, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.23.2, core-graphics-types 0.1.3, euclid 0.22.14
 --------------------------------------------------------------------------------
 Copyright (c) 2012-2013 Mozilla Foundation
 
@@ -3182,7 +3194,57 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-Applies to: crc32fast 1.5.6, dpi 0.1.2, foreign-types 0.5.0, foreign-types-macros 0.2.4, foreign-types-shared 0.3.1, hex 0.4.3, jni-sys 0.3.1, jni-sys 0.4.1, quick-error 2.0.1, rustfft 6.4.1, strength_reduce 0.2.4, unicode-general-category 1.1.0, winit 0.30.13
+Applies to: coremidi 0.9.2
+--------------------------------------------------------------------------------
+The MIT License (MIT)
+
+Copyright (c) 2016 Christian Perez-Llamas
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+================================================================================
+Applies to: coremidi-sys 3.2.1
+--------------------------------------------------------------------------------
+The MIT License (MIT)
+
+Copyright (c) 2015 Jonas Klesy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+================================================================================
+Applies to: crc32fast 1.5.6, dpi 0.1.2, foreign-types 0.5.0, foreign-types-macros 0.2.4, foreign-types-shared 0.3.1, hex 0.4.3, jni-sys 0.3.1, jni-sys 0.4.1, quick-error 2.0.1, rustfft 6.4.1, strength_reduce 0.2.4, unicode-general-category 1.1.0, winapi 0.3.9, winit 0.30.13
 --------------------------------------------------------------------------------
 Apache License
                            Version 2.0, January 2004
@@ -6979,7 +7041,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-Applies to: lock_api 0.4.14, parking_lot 0.12.5, parking_lot_core 0.9.12
+Applies to: lock_api 0.4.14, parking_lot 0.12.5, parking_lot_core 0.9.12, process_path 0.1.4
 --------------------------------------------------------------------------------
 Copyright (c) 2016 The Rust Project Developers
 
@@ -7327,6 +7389,31 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+================================================================================
+Applies to: midir 0.11.2
+--------------------------------------------------------------------------------
+The MIT License (MIT)
+
+Copyright (c) 2015 Patrick Reisert and the RtMidi contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 
 ================================================================================
 Applies to: miniz_oxide 0.8.9, miniz_oxide 0.9.1
@@ -12839,6 +12926,29 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
+Applies to: winapi 0.3.9
+--------------------------------------------------------------------------------
+Copyright (c) 2015-2018 The winapi-rs Developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
 Applies to: winapi-util 0.1.11
 --------------------------------------------------------------------------------
 The MIT License (MIT)
@@ -13961,6 +14071,7 @@ cookie-factory 0.3.3: Geoffroy Couprie <geo.couprie@gmail.com>, Pierre Chifflier
 dasp_sample 0.11.0: mitchmindtree <mitchell.nordine@gmail.com> (MIT OR Apache-2.0)
 dispatch 0.2.0: Steven Sheldon (MIT)
 dispatch2 0.3.1: Mads Marquart <mads@marquart.dk>, Mary <mary@mary.zone> (Zlib OR Apache-2.0 OR MIT)
+dlopen2 0.9.0: Szymon Wieloch <szymon.wieloch@gmail.com>, Ahmed Masud <ahmed.masud@saf.ai>, OpenByte <development.openbyte@gmail.com> (MIT)
 ecolor 0.38.1: Emil Ernerfeldt <emil.ernerfeldt@gmail.com>, Andreas Reich <reichandreas@gmx.de> (MIT OR Apache-2.0)
 eframe 0.38.1: Emil Ernerfeldt <emil.ernerfeldt@gmail.com> (MIT OR Apache-2.0)
 egui 0.38.1: Emil Ernerfeldt <emil.ernerfeldt@gmail.com> (MIT OR Apache-2.0)
@@ -13972,6 +14083,7 @@ emath 0.38.1: Emil Ernerfeldt <emil.ernerfeldt@gmail.com> (MIT OR Apache-2.0)
 epaint 0.38.1: Emil Ernerfeldt <emil.ernerfeldt@gmail.com> (MIT OR Apache-2.0)
 jni 0.22.5: jni team (MIT OR Apache-2.0)
 jni-macros 0.22.5: the jni-macros developers (MIT OR Apache-2.0)
+jni-min-helper 0.4.7: wuwbobo2021 <wuwbobo@outlook.com>, Thomas Epperson <thomas.epperson@gmail.com> (MIT OR Apache-2.0)
 jni-sys-macros 0.4.1: Robert Bragg <robert@sixbynine.org> (MIT OR Apache-2.0)
 midly 0.5.3: negamartin (Unlicense)
 ndk 0.9.0: The Rust Mobile contributors (MIT OR Apache-2.0)
@@ -14012,6 +14124,8 @@ objc2-user-notifications 0.2.2: the objc2-user-notifications developers (MIT)
 profiling 1.0.18: Philip Degarmo <aclysma@gmail.com> (MIT OR Apache-2.0)
 r-efi 7.2.0: the r-efi developers (MIT OR Apache-2.0 OR LGPL-2.1-or-later)
 spirv 0.4.0+sdk-1.4.341.0: Lei Zhang <antiagainst@gmail.com> (Apache-2.0)
+winapi-i686-pc-windows-gnu 0.4.0: Peter Atashian <retep998@gmail.com> (MIT/Apache-2.0)
+winapi-x86_64-pc-windows-gnu 0.4.0: Peter Atashian <retep998@gmail.com> (MIT/Apache-2.0)
 
 --------------------------------------------------------------------------------
 MIT License, for those packages under it, each with the authors above as copyright holders

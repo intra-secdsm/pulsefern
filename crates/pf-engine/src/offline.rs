@@ -167,7 +167,7 @@ fn run(
                     trace.push(Traced { sample, track: ev.track, id: ev.id, on: Some((h.pitch, h.vel)) })
                 }
                 EventKind::Off => trace.push(Traced { sample, track: ev.track, id: ev.id, on: None }),
-                EventKind::Click(_) => {}
+                EventKind::Click(_) | EventKind::Pulse(_) => {}
             }
         }
         if !each(buf.as_chunks::<2>().0, e.tap.as_deref()) {

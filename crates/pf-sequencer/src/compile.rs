@@ -33,9 +33,36 @@ pub struct PlayPattern {
     pub automation: Vec<AutoLane>,
 }
 
+/// Where a track's notes go outside the program.
+#[derive(Clone, Copy, Debug)]
+pub struct PlayMidi {
+    pub port: u8,
+    pub channel: u8,
+    /// Notes that stand for the lanes of a drum kit.
+    pub drums: Option<[u8; MAX_LANES]>,
+}
+
+impl PlayMidi {
+    fn of(t: &Track) -> Option<Self> {
+        let m = t.midi?;
+        let drums = t.instrument.is_drum().then(|| {
+            let mut out = [0; MAX_LANES];
+            for (o, n) in out.iter_mut().zip(drum_notes(&t.instrument)) {
+                *o = n;
+            }
+            out
+        });
+        Some(Self { port: m.port, channel: m.channel, drums })
+    }
+    pub fn note(&self, pitch: u8) -> u8 {
+        self.drums.map_or(pitch, |d| d[pitch as usize % MAX_LANES])
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct PlayTrack {
     pub id: TrackId,
+    pub midi: Option<PlayMidi>,
     pub patterns: Vec<PlayPattern>,
 }
 
@@ -79,6 +106,7 @@ impl PlaySong {
             .iter()
             .map(|t| PlayTrack {
                 id: t.id,
+                midi: PlayMidi::of(t),
                 patterns: t.patterns.iter().map(|x| compile_pattern(x, &t.arp, p.seed)).collect(),
             })
             .collect();

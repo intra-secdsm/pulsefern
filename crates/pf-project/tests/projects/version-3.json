@@ -1,0 +1,416 @@
+{
+  "schema": 3,
+  "name": "Fixture: timing",
+  "notes": "An impulse on every sixteenth for four bars at 120 BPM, for checking event times (fixture version 2)",
+  "genre": "",
+  "tempo": 120000,
+  "sig": {
+    "num": 4,
+    "den": 4
+  },
+  "swing": {
+    "permille": 500,
+    "unit": "Sixteenth"
+  },
+  "key": {
+    "root": 0,
+    "scale": "Minor"
+  },
+  "seed": 42,
+  "vary_chance": true,
+  "tracks": [
+    {
+      "id": 6,
+      "name": "Impulse",
+      "color": [
+        255,
+        107,
+        74
+      ],
+      "instrument": {
+        "kind": "Sampler",
+        "preset": "Impulse",
+        "params": {
+          "attack": 0.001,
+          "cutoff": 18000.0,
+          "decay": 0.3,
+          "end": 1.0,
+          "filter_type": 1.0,
+          "gain": 0.0,
+          "loop": 0.0,
+          "loop_fade": 0.01,
+          "loop_start": 0.0,
+          "mode": 0.0,
+          "offset": 0.0,
+          "pan": 0.0,
+          "poly": 1.0,
+          "release": 0.05,
+          "resonance": 0.0,
+          "reverse": 0.0,
+          "root": 60.0,
+          "start": 0.0,
+          "sustain": 1.0,
+          "tune": 0.0,
+          "velocity": 0.0
+        },
+        "sample": 5
+      },
+      "patterns": [
+        {
+          "id": 7,
+          "name": "A",
+          "steps": 16,
+          "step_ticks": 240,
+          "notes": [
+            {
+              "id": 8,
+              "start": 0,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 9,
+              "start": 240,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 10,
+              "start": 480,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 11,
+              "start": 720,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 12,
+              "start": 960,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 13,
+              "start": 1200,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 14,
+              "start": 1440,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 15,
+              "start": 1680,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 16,
+              "start": 1920,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 17,
+              "start": 2160,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 18,
+              "start": 2400,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 19,
+              "start": 2640,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 20,
+              "start": 2880,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 21,
+              "start": 3120,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 22,
+              "start": 3360,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            },
+            {
+              "id": 23,
+              "start": 3600,
+              "len": 240,
+              "pitch": 60,
+              "vel": 100,
+              "prob": 100,
+              "accent": false,
+              "glide": false,
+              "micro": 0,
+              "ratchet": 1,
+              "slide": 0,
+              "locks": []
+            }
+          ],
+          "automation": []
+        }
+      ],
+      "effects": [],
+      "strip": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ],
+      "mute": false,
+      "solo": false,
+      "arp": {
+        "on": false,
+        "mode": "Up",
+        "rate": 240,
+        "octaves": 1,
+        "gate": 60
+      },
+      "scale_lock": false,
+      "gen_lock": false
+    }
+  ],
+  "returns": [
+    {
+      "name": "A Reverb",
+      "effects": [
+        {
+          "id": 1,
+          "kind": "Reverb",
+          "bypass": false,
+          "params": {
+            "damp": 5500.0,
+            "decay": 2.2,
+            "low_cut": 160.0,
+            "mix": 1.0,
+            "pre_delay": 0.012,
+            "size": 0.6
+          }
+        }
+      ],
+      "strip": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ]
+    },
+    {
+      "name": "B Delay",
+      "effects": [
+        {
+          "id": 2,
+          "kind": "Delay",
+          "bypass": false,
+          "params": {
+            "div": 7.0,
+            "feedback": 0.4,
+            "mix": 1.0,
+            "ping_pong": 1.0,
+            "tone": 4500.0
+          }
+        }
+      ],
+      "strip": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1000.0,
+        0.0
+      ]
+    }
+  ],
+  "master": {
+    "name": "Master",
+    "effects": [],
+    "strip": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1000.0,
+      0.0
+    ]
+  },
+  "scenes": [
+    {
+      "id": 4,
+      "name": "Scene 1",
+      "slots": {
+        "6": 7
+      }
+    }
+  ],
+  "song": [
+    {
+      "id": 24,
+      "scene": 4,
+      "kind": "Main",
+      "bars": 4,
+      "repeats": 1
+    }
+  ],
+  "tempo_marks": [],
+  "assets": [
+    {
+      "id": 5,
+      "name": "Impulse",
+      "source": "Synthesised by render_cli make-fixtures",
+      "hash": "cb768b671fdc0e862eed0dead6ef22e38346db34473e1f50c732a04a16c8c625"
+    }
+  ],
+  "next_id": 25
+}

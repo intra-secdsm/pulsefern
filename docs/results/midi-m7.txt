@@ -1,0 +1,32 @@
+live_midi, version 0.3.0, 24 December 2026. Virtual ALSA ports, no physical device.
+
+256 frames:
+clock sent, against an even one: 528 values, median 0.13 ms, 99 % within -0.06 to 0.66, all within -0.07 to 0.71
+notes sent, against the clock sent: 88 values, median 0.00 ms, 99 % within 0.00 to 0.00, all within 0.00 to 0.01
+notes sent while following, against the other clock: 188 values, median 0.08 ms, 99 % within -0.08 to 0.54, all within -0.08 to 0.56
+shown at the end: 141.0 BPM, off by -0.00 ms, pulses uneven by 0.12 ms
+notes: 229 of 229 sixteenths
+key pressed to note passed on: 60 values, median 7.82 ms, 99 % within 5.47 to 10.76, all within 5.47 to 10.80
+keyboard unplugged: noticed after 383 ms
+plugged in again: usable after 894 ms
+256 to 256 frames, load p99 1.5 %, missed deadlines 0, xruns 0
+
+128 frames:
+clock sent, against an even one: 528 values, median 3.34 ms, 99 % within 0.01 to 4.31, all within -0.00 to 4.63
+notes sent, against the clock sent: 88 values, median 0.00 ms, 99 % within 0.00 to 0.00, all within 0.00 to 0.01
+notes sent while following, against the other clock: 188 values, median 0.36 ms, 99 % within 0.29 to 0.52, all within 0.29 to 0.55
+shown at the end: 141.0 BPM, off by 0.07 ms, pulses uneven by 0.13 ms
+notes: 229 of 229 sixteenths
+key pressed to note passed on: 60 values, median 4.09 ms, 99 % within 2.77 to 5.57, all within 2.77 to 5.64
+keyboard unplugged: noticed after 387 ms
+plugged in again: usable after 894 ms
+128 to 128 frames, load p99 2.0 %, missed deadlines 0, xruns 0
+
+Sent clock only, 128 frames, seven more runs:
+median 0.13 ms, all within -0.04 to 1.25
+median 0.11 ms, all within -0.00 to 0.90
+median 0.06 ms, 99 % within -0.04 to 0.15, all within -0.05 to 0.33
+median 0.19 ms, all within -0.02 to 0.71
+median 0.11 ms, all within -0.00 to 0.46
+median 0.06 ms, all within -0.00 to 0.60
+median -0.19 ms, all within -0.26 to 0.36

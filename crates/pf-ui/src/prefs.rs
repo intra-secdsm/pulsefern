@@ -1,7 +1,9 @@
 //! Settings that belong to the user rather than to a project.
 use crate::actions::Action;
+use crate::controls::Mapping;
 use pf_audio_io::AudioConfig;
-use serde::{Deserialize, Serialize};
+use pf_midi_io::MidiConfig;
+use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -18,6 +20,19 @@ pub struct Prefs {
     pub show_welcome: bool,
     /// Only the shortcuts that differ from the defaults.
     pub shortcuts: BTreeMap<Action, String>,
+    pub midi: MidiConfig,
+    /// What the controls of MIDI devices do.
+    #[serde(deserialize_with = "known")]
+    pub controls: Vec<Mapping>,
+    /// Knobs of a device only take over once they meet the value on screen.
+    pub pick_up: bool,
+}
+
+/// Skip assignments this version does not understand, rather than losing all
+/// settings.
+fn known<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Mapping>, D::Error> {
+    let all = Vec::<serde_json::Value>::deserialize(d)?;
+    Ok(all.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect())
 }
 
 impl Default for Prefs {
@@ -31,11 +46,18 @@ impl Default for Prefs {
             hex_rows: true,
             show_welcome: true,
             shortcuts: BTreeMap::new(),
+            midi: MidiConfig::default(),
+            controls: vec![],
+            pick_up: false,
         }
     }
 }
 
 fn path() -> PathBuf {
+    // Tests must never replace the settings of whoever runs them.
+    if cfg!(test) {
+        return std::env::temp_dir().join(format!("pulsefern-test-{}", std::process::id())).join("settings.json");
+    }
     pf_project::data_dir().join("settings.json")
 }
 
@@ -45,6 +67,7 @@ impl Prefs {
         let mut p: Self = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         p.zoom = if p.zoom.is_finite() { p.zoom.clamp(0.6, 2.5) } else { 1.0 };
         p.monitor_db = if p.monitor_db.is_finite() { p.monitor_db.clamp(-60.0, 0.0) } else { 0.0 };
+        p.midi.sanitize();
         p
     }
     pub fn save(&self) -> Result<(), String> {

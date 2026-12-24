@@ -23,12 +23,15 @@ written in Rust, needs no internet connection and collects no data.
 - **Resampling**: turn a track or a whole scene into a sample and play on with it.
 - **A generator** for drums, bass, chords and melody. It follows genre rules on your
   computer. Ideas play at once, but your version changes only when you press *Keep*.
+- **MIDI devices**: play and record from a keyboard, tie knobs and pads to almost anything,
+  play external synthesizers, and send or follow MIDI clock.
 - **Files**: portable projects with their samples inside, autosave with recovery,
   WAV export of the mix or of every track, and MIDI files in and out.
 
 ![The Perform tab](docs/images/perform.png)
 
-MIDI hardware and plugins are planned but not built.
+MIDI devices are built but have been tested only with virtual ports, not yet with physical
+ones. Plugins are planned but not built.
 See the [checklist](docs/checklist.md).
 
 ## Start
@@ -88,7 +91,8 @@ cargo run --release --bin render_cli -- verify --json acceptance.json
 cargo test --release --workspace
 ```
 
-Two tests need a sound card and play very quietly:
+Three tests need a sound card and play very quietly. One of them also needs MIDI ports and runs
+only on Linux and macOS:
 
 ```sh
 cargo test --release -p pf-ui --lib -- --ignored --nocapture
@@ -105,7 +109,8 @@ Set `SOAK_SECONDS=600` for the full stress test. Results are in the
 - [Presets, samples and starters](docs/content.md)
 - [Synthesizers, modulation and effects](docs/sound.md)
 - [Tracker reference](docs/tracker.md)
-- [Performing, exporting and MIDI](docs/performance.md)
+- [Performing, exporting and MIDI files](docs/performance.md)
+- [MIDI devices, controls and clock](docs/midi.md)
 
 ## License
 

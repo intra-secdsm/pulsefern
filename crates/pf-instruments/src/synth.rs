@@ -22,6 +22,8 @@ struct SynthVoice {
     slide: f32,
     slide_step: f32,
     slide_left: f32,
+    /// Pitch bend of the whole track, in semitones.
+    bend: f32,
     vel: u8,
     accent: bool,
     amp: Adsr,
@@ -66,6 +68,7 @@ pub struct Synth {
     lfo_now: f32,
     matrix: TrackMod,
     pub(crate) tail: Tail,
+    pub(crate) bend: Smooth,
     rate: f32,
 }
 
@@ -86,6 +89,7 @@ impl Synth {
             lfo_now: 0.0,
             matrix: TrackMod::new(if mono { InstrumentKind::Bass } else { InstrumentKind::Poly }),
             tail: Tail::default(),
+            bend: Smooth::new(0.0),
             rate,
         }
     }
@@ -98,6 +102,7 @@ impl Synth {
         for (c, p) in self.cur.iter_mut().zip(&mut self.params) {
             *c = p.step();
         }
+        self.bend.step();
     }
     pub fn active(&self) -> usize {
         self.voices.iter().filter(|v| v.on).count()
@@ -122,6 +127,7 @@ impl Synth {
             v.reset();
         }
         let from = if t.glide { self.last_pitch } else { None };
+        v.bend = self.bend.value;
         v.start(t, from, tied, self.serial, &self.cur, &self.matrix, self.rate);
         self.last_pitch = Some(t.pitch as f32);
     }
@@ -178,6 +184,7 @@ impl Synth {
             self.lfo_now = self.global_lfo.next(self.cur[LFO_WAVE] as u8, step * QUANTUM as f32);
         }
         for v in self.voices.iter_mut().filter(|v| v.on) {
+            v.bend = self.bend.value;
             v.render(l, r, from, to, &self.cur, (self.lfo_now, step), &self.matrix, self.rate);
         }
         for i in from..to {
@@ -206,6 +213,7 @@ impl SynthVoice {
             slide: 0.0,
             slide_step: 0.0,
             slide_left: 0.0,
+            bend: 0.0,
             vel: 100,
             accent: false,
             amp: Adsr::default(),
@@ -334,7 +342,7 @@ impl SynthVoice {
             self.slide_left -= n;
         }
         let vib = if dest == 1 { lfo * p(LFO_DEPTH) * 12.0 } else { 0.0 };
-        let pitch = self.pitch + self.slide + p(TUNE) + vib;
+        let pitch = self.pitch + self.slide + self.bend + p(TUNE) + vib;
         self.uni = (p(UNISON) as usize).clamp(1, MAX_UNISON);
         let (spread, width) = (p(SPREAD), p(WIDTH));
         self.stereo = width > 0.001;

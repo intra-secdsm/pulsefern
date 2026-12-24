@@ -25,6 +25,8 @@ struct SampleVoice {
     slide: f32,
     slide_step: f32,
     slide_left: f32,
+    /// Pitch bend of the whole track, in semitones.
+    bend: f32,
     vel: u8,
     accent: bool,
     gated: bool,
@@ -52,6 +54,7 @@ pub struct Sampler {
     serial: u32,
     matrix: TrackMod,
     pub(crate) tail: Tail,
+    pub(crate) bend: Smooth,
     rate: f32,
 }
 
@@ -67,6 +70,7 @@ impl Sampler {
             serial: 0,
             matrix: TrackMod::new(InstrumentKind::Sampler),
             tail: Tail::default(),
+            bend: Smooth::new(0.0),
             rate,
         }
     }
@@ -79,6 +83,7 @@ impl Sampler {
         for (c, p) in self.cur.iter_mut().zip(&mut self.params) {
             *c = p.step();
         }
+        self.bend.step();
     }
     pub fn active(&self) -> usize {
         self.voices.iter().filter(|v| v.on).count()
@@ -105,6 +110,7 @@ impl Sampler {
             self.tail.add(v.last.0, v.last.1);
         }
         let from = if t.glide { self.last_pitch } else { t.pitch as f32 };
+        v.bend = self.bend.value;
         v.start(t, locks, from, serial, &self.cur, s, &self.matrix, self.rate);
         self.last_pitch = t.pitch as f32;
     }
@@ -137,6 +143,7 @@ impl Sampler {
         }
         if let Some(s) = &self.sample {
             for v in self.voices.iter_mut().filter(|v| v.on) {
+                v.bend = self.bend.value;
                 v.render(l, r, from, to, &self.cur, s, &self.matrix, self.rate);
             }
         }
@@ -183,6 +190,7 @@ impl SampleVoice {
             slide: 0.0,
             slide_step: 0.0,
             slide_left: 0.0,
+            bend: 0.0,
             vel: 100,
             accent: false,
             gated: false,
@@ -271,7 +279,7 @@ impl SampleVoice {
             self.slide += self.slide_step * n;
             self.slide_left -= n;
         }
-        let semis = self.pitch + self.slide + p(TUNE) - p(ROOT);
+        let semis = self.pitch + self.slide + self.bend + p(TUNE) - p(ROOT);
         self.step = s.rate as f64 / rate as f64 * 2f64.powf(semis as f64 / 12.0);
         self.amp.set(p(ATTACK), p(DECAY), p(SUSTAIN), p(RELEASE), rate);
         let mode = p(FILTER_TYPE) as u8;

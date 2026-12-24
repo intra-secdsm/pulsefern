@@ -14,6 +14,8 @@ pub struct Stats {
     realtime_denied: AtomicBool,
     min_frames: AtomicU32,
     max_frames: AtomicU32,
+    /// Running average of the frames per callback, as the bits of an `f32`.
+    typical: AtomicU32,
     max_ns: AtomicU64,
     bins: [AtomicU32; BINS],
     monitor: AtomicU32,
@@ -29,6 +31,7 @@ impl Default for Stats {
             realtime_denied: AtomicBool::new(false),
             min_frames: AtomicU32::new(u32::MAX),
             max_frames: AtomicU32::new(0),
+            typical: AtomicU32::new(0),
             max_ns: AtomicU64::new(0),
             bins: std::array::from_fn(|_| AtomicU32::new(0)),
             monitor: AtomicU32::new(1f32.to_bits()),
@@ -62,6 +65,9 @@ impl Stats {
         self.callbacks.fetch_add(1, Relaxed);
         self.min_frames.fetch_min(frames, Relaxed);
         self.max_frames.fetch_max(frames, Relaxed);
+        let usual = f32::from_bits(self.typical.load(Relaxed));
+        let usual = if usual == 0.0 { frames as f32 } else { usual + (frames as f32 - usual) * 0.02 };
+        self.typical.store(usual.to_bits(), Relaxed);
         self.max_ns.fetch_max(took.as_nanos() as u64, Relaxed);
         self.bins[((load / PER_BIN) as usize).min(BINS - 1)].fetch_add(1, Relaxed);
         if load > 1.0 {
@@ -79,6 +85,10 @@ impl Stats {
     }
     pub(crate) fn monitor(&self) -> f32 {
         f32::from_bits(self.monitor.load(Relaxed))
+    }
+    /// Frames per callback lately; some systems vary them.
+    pub fn typical_frames(&self) -> f32 {
+        f32::from_bits(self.typical.load(Relaxed))
     }
     /// Listening level, applied after the mix and never part of an export.
     pub fn set_monitor(&self, gain: f32) {

@@ -35,6 +35,7 @@ const OLDEST: u32 = 1;
 const STEPS: [Step; (SCHEMA_VERSION - OLDEST) as usize] = [
     // 2 adds instruments, effects, modulation and sidechains; what was there is unchanged.
     Ok, // 3 adds performance controls and the beat repeat effect; again nothing else changes.
+    Ok, // 4 adds an optional MIDI output to tracks.
     Ok,
 ];
 
@@ -364,18 +365,26 @@ mod tests {
         assert!(e.to_string().contains("no tempo"));
     }
 
-    /// The full-load fixture as version 1 of the format stored it.
+    /// Fixtures as the older versions of the program stored them.
     #[test]
-    fn version_1_projects_open_unchanged() {
-        let old = include_bytes!("../tests/projects/version-1.json");
-        let new = parse_manifest(old).unwrap();
-        assert_eq!(new.schema, SCHEMA_VERSION);
-        new.validate().unwrap();
-        // Written back, it differs only in the version number.
-        let mut a: Value = serde_json::from_slice(old).unwrap();
-        a["schema"] = SCHEMA_VERSION.into();
-        let b: Value = serde_json::from_slice(&serde_json::to_vec(&new).unwrap()).unwrap();
-        assert!(a == b);
+    fn older_projects_open_unchanged() {
+        let files: [&[u8]; 3] = [
+            include_bytes!("../tests/projects/version-1.json"),
+            include_bytes!("../tests/projects/version-2.json"),
+            include_bytes!("../tests/projects/version-3.json"),
+        ];
+        assert_eq!(files.len() as u32, SCHEMA_VERSION - 1, "keep a file of each version");
+        for (old, version) in files.into_iter().zip(1..) {
+            let mut a: Value = serde_json::from_slice(old).unwrap();
+            assert_eq!(a["schema"], version);
+            let new = parse_manifest(old).unwrap();
+            assert_eq!(new.schema, SCHEMA_VERSION);
+            new.validate().unwrap();
+            // Written back, it differs only in the version number.
+            a["schema"] = SCHEMA_VERSION.into();
+            let b: Value = serde_json::from_slice(&serde_json::to_vec(&new).unwrap()).unwrap();
+            assert!(a == b, "version {version}");
+        }
     }
 
     #[test]

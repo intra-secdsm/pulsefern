@@ -38,7 +38,7 @@ fn same_music(a: &Project, b: &Project) -> bool {
         && a.tempo_marks == b.tempo_marks
         && a.song == b.song
         && a.scenes == b.scenes
-        && a.tracks.iter().zip(&b.tracks).all(|(x, y)| x.arp == y.arp && x.patterns == y.patterns)
+        && a.tracks.iter().zip(&b.tracks).all(|(x, y)| x.arp == y.arp && x.midi == y.midi && x.patterns == y.patterns)
 }
 
 fn diff_values(out: &mut Vec<Command>, c: ChannelId, a: (&[f32], &[Effect]), b: (&[f32], &[Effect])) {
@@ -129,7 +129,8 @@ impl Syncer {
                     None => {
                         let mut n = Box::new(TrackRt::new(t, &assets, fr));
                         n.ch.set_keys(p, &t.effects);
-                        n.ch.snap_gate(audible(p, i));
+                        n.sends = audible(p, i);
+                        n.ch.snap_gate(heard(p, i));
                         Slot::New(n)
                     }
                 })
@@ -158,9 +159,10 @@ impl Syncer {
                     }
                 }
             }
-            let was = k.map(|k| audible(old, k));
-            if was != Some(audible(p, i)) {
-                out.push(Command::Gate(i as u16, audible(p, i)));
+            let gates = |p: &Project, i| (heard(p, i), audible(p, i));
+            let (sound, notes) = gates(p, i);
+            if k.map(|k| gates(old, k)) != Some((sound, notes)) {
+                out.push(Command::Gate { track: i as u16, sound, notes });
             }
         }
         let buses = old.returns.iter().zip(&p.returns).enumerate().map(|(i, b)| (ChannelId::Return(i as u8), b));

@@ -606,6 +606,13 @@ fn live_soak() {
     let mut h =
         Harness::builder().with_size(vec2(1440.0, 900.0)).build_ui_state(|ui, app: &mut App| app.frame(ui), app);
     crate::theme::install(&h.ctx);
+    // MIDI goes to a port of our own, where other programs may listen.
+    let mut c = pf_midi_io::MidiConfig::default();
+    c.outputs[0] = Some(pf_midi_io::VIRTUAL.into());
+    c.clock_out[0] = true;
+    h.state_mut().audio.midi = Some(pf_midi_io::Midi::new(pf_midi_io::System::new(), c.clone(), || {}));
+    h.state_mut().set_midi_config(c);
+    let keys = pf_midi_io::InputConfig { name: "Soak".into(), ..Default::default() };
     let p = h.state().project().clone();
     h.state_mut().audio.open(&p);
     let mut rng = Rng::new(var("SOAK_SEED", 7.0) as u64);
@@ -614,13 +621,28 @@ fn live_soak() {
     while start.elapsed().as_secs_f64() < secs {
         let t = Instant::now();
         let app = h.state_mut();
+        if let Some(m) = &app.audio.midi {
+            // Two hands, a wheel and a knob, all at once.
+            for _ in 0..3 {
+                let b = rng.next_u64().to_le_bytes();
+                let (key, v) = (24 + b[1] % 72, b[2] & 127);
+                let status = [0x90, 0x90, 0x80, 0x80, 0xE0, 0xB0][b[0] as usize % 6];
+                let a = if status == 0xB0 { [1, 64, 74, 123][b[1] as usize % 4] } else { key };
+                m.router().receive(31, &keys, pf_midi_io::Message::Channel(status, [a, v]), t);
+            }
+        }
         if rng.unit() < 0.15 {
             edits += 1;
             let pick = |r: &mut Rng, n: usize| ((r.unit() * n as f32) as usize).min(n - 1);
             let (nt, ns) = (app.project().tracks.len(), app.project().scenes.len());
             let track = pick(&mut rng, nt);
             app.select_track(app.project().tracks[track].id);
-            match pick(&mut rng, 13) {
+            match pick(&mut rng, 15) {
+                12 => {
+                    let on = (rng.unit() < 0.6).then_some(MidiSend { port: 0, channel: track as u8 % 16, sound: true });
+                    app.doc.edit("MIDI", |p| p.tracks[track].midi = on);
+                }
+                13 => app.view.record ^= true,
                 0 => app.select_scene(app.project().scenes[pick(&mut rng, ns)].id),
                 1 => {
                     let v = rng.unit();
@@ -687,8 +709,7 @@ fn live_soak() {
             app.play(0);
         }
         h.step();
-        let p = h.state().live.apply(h.state().project()).into_owned();
-        h.state_mut().audio.update(&p);
+        h.state_mut().sync();
         slow += u32::from(t.elapsed() > Duration::from_millis(33));
         frames += 1;
         std::thread::sleep(Duration::from_millis(16).saturating_sub(t.elapsed()));

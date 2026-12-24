@@ -32,7 +32,7 @@ unique in the project. Musical positions and lengths are in ticks, 960 to a quar
 
 | Field | Meaning |
 |---|---|
-| `schema` | Format version, currently 3 |
+| `schema` | Format version, currently 4 |
 | `name`, `notes`, `genre` | Text |
 | `tempo` | Thousandths of a BPM: `120000` is 120 BPM. Range 40 to 300 BPM |
 | `sig` | `{num, den}` |
@@ -50,7 +50,9 @@ unique in the project. Musical positions and lengths are in ticks, 960 to a quar
 | `next_id` | Counter for new ids, above every id in use |
 
 A **track** has `id`, `name`, `color` (RGB), `instrument`, `patterns`, `effects`, `strip`, `mute`, `solo`, `arp`
-(`{on, mode, rate, octaves, gate}`), `scale_lock` and `gen_lock`.
+(`{on, mode, rate, octaves, gate}`), `scale_lock` and `gen_lock`. A track that plays external equipment also has `midi`:
+`{port, channel, sound}`, with a port from 0 (A) to 3 (D), a channel from 0 to 15, and whether it has its own sound too.
+Which device a port is, is a setting of the computer and never part of a project.
 
 An **instrument** has `kind` (`Drum`, `Bass`, `Poly`, `Sampler`, `Fm`, `Wavetable`, `Granular`), `preset` (a display name) and `params`, a map from
 parameter key to value. A `Sampler` or `Granular` names its audio in `sample`. A `Drum` has `lanes` in place of `params`, each
@@ -89,8 +91,8 @@ Because of these positions the parameter tables may only ever be extended at the
 A file with a higher `schema` than the program knows is refused with a request to update. Older files are upgraded in
 memory, one version at a time, by the functions in `STEPS` in `package.rs`, each of which turns the JSON of one
 version into the next. The file itself changes only when the user saves. Version 2 added the FM, wavetable and granular
-instruments, five effects and `key`; version 1 files need no changes. Version 3 added `performance` and the beat repeat effect; version 2 files need no
-changes either. To introduce schema *n + 1*: raise
+instruments, five effects and `key`; version 1 files need no changes. Version 3 added `performance` and the beat repeat effect, and version 4
+a track's `midi`; older files need no changes either. To introduce schema *n + 1*: raise
 `SCHEMA_VERSION`; the build then fails until `STEPS` has a function for schema *n*.
 
 ### Limits and checks

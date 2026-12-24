@@ -3,10 +3,12 @@ mod actions;
 mod app;
 mod audio;
 mod browser;
+mod controls;
 mod doc;
 mod editor;
 mod export;
 mod generate;
+mod midi;
 mod mixer;
 mod modulation;
 mod perform;
@@ -44,5 +46,7 @@ pub fn run(open: Option<std::path::PathBuf>) -> Result<(), String> {
 
 #[cfg(test)]
 mod m6_tests;
+#[cfg(test)]
+mod m7_tests;
 #[cfg(test)]
 mod ui_tests;

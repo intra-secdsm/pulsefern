@@ -7,6 +7,7 @@ use crate::tracker::Entry;
 use egui::Key;
 use egui::*;
 use pf_engine::{Command, Mode, Quant};
+use pf_midi_io::{Midi, System};
 use pf_model::*;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -135,6 +136,8 @@ pub struct App {
     autosaved: (u64, Instant),
     quitting: bool,
     pub learning: Option<Action>,
+    pub controls: crate::controls::Controls,
+    pub recorder: crate::midi::Recorder,
     pub generator: crate::generate::GenPanel,
     pub browser: crate::browser::Browser,
     pub export: crate::export::ExportSettings,
@@ -230,6 +233,10 @@ impl App {
         ctx.set_zoom_factor(prefs.zoom);
         let mut app = Self::with_project(pf_content::demo(), prefs);
         app.audio.rescan();
+        let wake = ctx.clone();
+        let midi = Midi::new(System::new(), app.prefs.midi.clone(), move || wake.request_repaint());
+        midi.router().set_mapped(app.prefs.controls.iter().map(|m| m.source));
+        app.audio.midi = Some(midi);
         if let Some(p) = open {
             app.load(&p);
         } else if let Some(r) = pf_project::pending_recovery() {
@@ -300,6 +307,8 @@ impl App {
             autosaved: (0, Instant::now()),
             quitting: false,
             learning: None,
+            controls: Default::default(),
+            recorder: Default::default(),
             generator: Default::default(),
             browser: Default::default(),
             export: Default::default(),
@@ -395,11 +404,20 @@ impl App {
         self.toasts.push((text.into(), true, Instant::now()));
     }
 
+    /// Pass the current state on to the engine and the MIDI devices.
+    pub fn sync(&mut self) {
+        let selected = self.track_index();
+        let p = self.live.apply(self.doc.project());
+        self.audio.update(&p);
+        self.audio.update_midi(&p, &self.prefs.midi, selected);
+    }
+
     // ----- Files -----
 
     fn replace(&mut self, p: Project, path: Option<PathBuf>) {
         self.audio.send(Command::Stop);
         self.abandon_recording();
+        self.recorder.clear();
         self.live = Live::default();
         self.view.latch = false;
         self.view.macro_at = 0;
@@ -703,6 +721,7 @@ impl App {
     /// playback is stopped, or just sound it while playing.
     fn piano_keys(&mut self, ctx: &Context) {
         let entry = std::mem::replace(&mut self.view.entry, Entry::Play);
+        self.midi_input(entry);
         if ctx.text_edit_focused() || self.dialog.is_some() || entry == Entry::TrackerText {
             return;
         }
@@ -765,7 +784,7 @@ impl App {
     }
 
     fn shortcuts(&mut self, ctx: &Context) {
-        if self.learning.is_some() {
+        if self.learning.is_some() || self.controls.learn.is_some() {
             return;
         }
         let typing = ctx.text_edit_focused();
@@ -844,7 +863,7 @@ impl App {
         }
         self.shortcuts(&ctx);
         // A held button switches the repeat back on while the panel is drawn.
-        self.live.repeating = self.view.latch;
+        self.live.repeating = self.view.latch || self.controls.repeat.is_some();
         self.view.scope_shown = false;
         self.piano_keys(&ctx);
         Panel::top("transport").show(ui, |ui| self.transport(ui));
@@ -875,6 +894,7 @@ impl App {
         }
         CentralPanel::default().frame(Frame::new().fill(theme::BG).inner_margin(8.0)).show(ui, |ui| self.editor(ui));
         self.dialogs(&ctx);
+        self.learn_banner(&ctx);
         self.export_progress(&ctx);
         if !self.view.scope_shown {
             self.audio.stop_scope();
@@ -902,7 +922,7 @@ impl eframe::App for App {
             }
         }
         self.frame(ui);
-        self.audio.update(&self.live.apply(self.doc.project()));
+        self.sync();
         self.autosave();
         if self.quitting {
             ctx.send_viewport_cmd(ViewportCommand::Close);
@@ -912,6 +932,8 @@ impl eframe::App for App {
     }
     fn on_exit(&mut self) {
         self.audio.send(Command::Stop);
+        // Ends whatever still sounds on external equipment.
+        self.audio.midi = None;
         // Leaving deliberately, saved or discarded, means there is nothing to recover.
         pf_project::clear_recovery();
         let _ = self.prefs.save();
