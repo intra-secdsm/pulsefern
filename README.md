@@ -9,19 +9,21 @@ written in Rust, needs no internet connection and collects no data.
 ## What it does
 
 - **20 genre starters and a demo**, each a complete song you can take apart.
-- **Four instruments**: drum machine, mono synthesizer, poly synthesizer and sampler, with
-  factory presets and synthesized samples.
+- **Seven instruments**: drum machine, mono and poly synthesizer, sampler, and FM,
+  wavetable and granular synthesizers, with factory presets and synthesized samples.
+- **Modulation matrix** on every instrument but the drums: six routes from LFO, envelope, velocity,
+  key, chance or a macro knob to almost any control.
 - **Three views of the same notes**: step editor, piano roll and [tracker](docs/tracker.md).
 - **Per-note control**: chance, ratchets, timing, slides, and a lock for almost any knob.
 - **Different lengths per track**, swing, scales, an arpeggiator and automation lanes.
-- **Mixer** with eight effects, two sends and a master limiter.
+- **Mixer** with thirteen effects, sidechain compression, two sends and a master limiter.
 - **Scenes and song mode** with sections, repeats and tempo changes.
 - **A generator** for drums, bass, chords and melody. It follows genre rules on your
   computer. Ideas play at once, but your version changes only when you press *Keep*.
 - **Files**: portable projects with their samples inside, autosave with recovery, and
   16 or 24-bit WAV export.
 
-FM, wavetable and granular synthesis, stems, MIDI and plugins are planned but not built.
+Stems, MIDI and plugins are planned but not built.
 See the [checklist](docs/checklist.md).
 
 ## Start
@@ -54,6 +56,9 @@ sudo apt install clang cmake libasound2-dev libjack-jackd2-dev libpipewire-0.3-d
 5. Open **Generate** at the bottom, press *Generate this track*, then *Keep* or *Discard*.
 6. Press **F4**, add a section and choose **Song** at the top to play the arrangement.
 7. Export it with **Ctrl+E**.
+
+To hear the newer instruments, add an FM, wavetable or granular track with **+ Add** and
+click through its sounds under *Presets*.
 
 The keys Z to M and Q to U play notes. All shortcuts are listed under Ctrl+/ and can be changed
 in Settings.
@@ -89,6 +94,7 @@ Set `SOAK_SECONDS=600` for the full stress test. Results are in the
 - [Project file format](docs/project-format.md)
 - [Generator](docs/generation.md)
 - [Presets, samples and starters](docs/content.md)
+- [Synthesizers, modulation and effects](docs/sound.md)
 - [Tracker reference](docs/tracker.md)
 
 ## License

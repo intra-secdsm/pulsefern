@@ -36,7 +36,8 @@ fn busy() -> Project {
         p.add_note(c, ids[2], Note::new(0, 12 * STEP, k));
     }
     for (i, k) in EffectKind::ALL.into_iter().enumerate() {
-        let e = Effect::new(SlotId(p.fresh()), k);
+        let mut e = Effect::new(SlotId(p.fresh()), k);
+        e.key = (k == EffectKind::Sidechain).then_some(d);
         p.tracks[i % 3].effects.push(e);
     }
     p.tracks[2].strip[strip::SEND_A] = 0.4;
@@ -44,6 +45,36 @@ fn busy() -> Project {
         target: Target::Inst(synth::CUTOFF as u16),
         points: vec![AutoPoint { tick: 0, value: 200.0 }, AutoPoint { tick: 3839, value: 6_000.0 }],
     });
+    // The newer synths, each with every kind of modulator at work.
+    let sample = AssetId(p.fresh());
+    let frames = (0..24_000).map(|i| [(i as f32 * 0.03).sin() * 0.5; 2]).collect();
+    let data = Some(std::sync::Arc::new(SampleData { rate: SR, frames }));
+    p.assets.push(Asset { id: sample, name: "s".into(), source: String::new(), hash: String::new(), data });
+    for kind in [InstrumentKind::Fm, InstrumentKind::Wavetable, InstrumentKind::Granular] {
+        let mut i = Instrument::new(kind);
+        i.sample = kind.uses_sample().then_some(sample);
+        use modulation::source::*;
+        let own = voice::OWN + 1;
+        for (s, (from, to)) in
+            [(LFO, voice::CUTOFF), (ENV, own), (VELOCITY, voice::RESONANCE), (RANDOM, voice::TUNE), (MACRO1, own)]
+                .into_iter()
+                .enumerate()
+        {
+            i.route(s, from, to, 0.1, true);
+        }
+        let t = p.add_track(kind.name(), i).unwrap();
+        let pat = p.track(t).unwrap().patterns[0].id;
+        for s in 0..8 {
+            let mut n = Note::new(s * 2 * STEP, 3 * STEP, 48 + 5 * (s % 4) as u8);
+            n.set_lock(Target::Inst((voice::MOD + modulation::ROUTES + modulation::AMOUNT) as u16), Some(0.4));
+            p.add_note(t, pat, n);
+        }
+        let lane = AutoLane {
+            target: Target::Inst(voice::OWN as u16 + 2),
+            points: vec![AutoPoint { tick: 0, value: 0.0 }, AutoPoint { tick: 3_000, value: 1.0 }],
+        };
+        p.track_mut(t).unwrap().patterns[0].automation.push(lane);
+    }
     p.validate().unwrap();
     p
 }
@@ -98,7 +129,23 @@ fn callback_never_touches_the_heap() {
     let mut rng = Rng::new(1);
     for i in 0..400 {
         // Every kind of edit, as fast as the interface could send them.
-        match rng.below(9) {
+        match rng.below(12) {
+            8 => {
+                let id = p.tracks[i % p.tracks.len()].id;
+                let all = p.tracks.iter_mut().flat_map(|t| &mut t.effects);
+                all.filter(|e| e.kind == EffectKind::Sidechain).for_each(|e| e.key = Some(id));
+            }
+            9 => {
+                let t = &mut p.tracks[i % 6].instrument;
+                let to = rng.below(t.kind.specs().len());
+                t.route(rng.below(6), rng.below(14), to, rng.unit() * 2.0 - 1.0, rng.chance(0.5));
+            }
+            10 => {
+                let t = &mut p.tracks[3 + i % 3].instrument;
+                let id = rng.below(t.params.len());
+                let v = t.kind.specs()[id].from_norm(rng.unit());
+                t.set_param(id as u16, v);
+            }
             0 => p.tracks[1].instrument.set_param(synth::CUTOFF as u16, 100.0 + i as f32 * 10.0),
             1 => p.tracks[0].mute ^= true,
             2 => p.tracks[2].solo ^= true,
@@ -110,8 +157,8 @@ fn callback_never_touches_the_heap() {
             5 => p.tracks.swap(0, 1),
             6 => p.tracks[0].effects.reverse(),
             7 => {
-                if p.tracks.len() > 3 {
-                    let id = p.tracks[3].id;
+                if p.tracks.len() > 6 {
+                    let id = p.tracks[6].id;
                     p.remove_track(id);
                 } else {
                     let id = p.tracks[1].id;
@@ -260,4 +307,79 @@ fn song_render_length_matches_the_arrangement() {
     assert!(r.trace.iter().filter(|t| t.on.is_some()).all(|t| t.sample < r.music_frames));
     let ons = r.trace.iter().filter(|t| t.on.is_some()).count();
     assert_eq!(ons, r.trace.len() - ons, "every note must be released");
+}
+
+/// A kick on every beat and a held bass with a sidechain listening to it.
+fn pumping() -> (Project, TrackId, TrackId) {
+    let mut p = Project::empty();
+    p.master.effects.clear();
+    let kick = p.add_track("Kick", Instrument::new(InstrumentKind::Drum)).unwrap();
+    let bass = p.add_track("Bass", Instrument::new(InstrumentKind::Bass)).unwrap();
+    let ids: Vec<_> = p.tracks.iter().map(|t| t.patterns[0].id).collect();
+    for b in 0..4 {
+        p.add_note(kick, ids[0], Note::new(b * PPQ, STEP, 0));
+    }
+    p.add_note(bass, ids[1], Note::new(0, 16 * STEP, 45));
+    p.tracks[1].instrument.set_param(synth::A_SUSTAIN as u16, 1.0);
+    let mut e = Effect::new(SlotId(p.fresh()), EffectKind::Sidechain);
+    e.key = Some(kick);
+    p.tracks[1].effects.push(e);
+    (p, kick, bass)
+}
+fn bar(p: &Project) -> Vec<[f32; 2]> {
+    render(p, &RenderOptions { scene_bars: 1, tail_seconds: 0.0, ..Default::default() }, |_| true).unwrap().frames
+}
+/// How far the bass drops shortly after the second beat, against just before it.
+fn dip(p: &Project) -> f32 {
+    let y = bar(p);
+    20.0 * (rms(&y[25_000..26_400]) / rms(&y[21_600..23_900])).log10()
+}
+
+#[test]
+fn a_sidechain_hears_its_track_wherever_that_is() {
+    let (mut p, kick, bass) = pumping();
+    // The kick drives the bass even while it is muted itself.
+    p.track_mut(kick).unwrap().mute = true;
+    let first = bar(&p);
+    assert!(dip(&p) < -4.0, "{}", dip(&p));
+    p.tracks.swap(0, 1);
+    assert!(bar(&p) == first, "the order of the tracks must not matter");
+    p.track_mut(bass).unwrap().effects[0].key = None;
+    assert!(dip(&p).abs() < 1.0);
+}
+
+#[test]
+fn sidechains_follow_edits_during_playback() {
+    let (mut p, kick, bass) = pumping();
+    p.track_mut(kick).unwrap().mute = true;
+    let (mut e, r) = Engine::new(&p, SR);
+    let mut s = Syncer::new(r, &p, SR);
+    let mut now = |p: &Project| {
+        assert!(s.sync(p));
+        e.handle(Command::Stop);
+        play(&mut e, 48_000, 128);
+        e.handle(Command::Play { tick: 0, count_in: 0 });
+        let y = play(&mut e, 96_000, 128);
+        20.0 * (rms(&y[25_000..26_400]) / rms(&y[21_600..23_900])).log10()
+    };
+    assert!(now(&p) < -4.0);
+    p.track_mut(bass).unwrap().effects[0].key = None;
+    assert!(now(&p).abs() < 1.0, "the source was taken away");
+    p.track_mut(bass).unwrap().effects[0].key = Some(kick);
+    p.tracks.insert(0, p.tracks[0].clone());
+    p.remove_track(kick);
+    assert!(p.track(bass).unwrap().effects[0].key.is_none(), "deleting a track disconnects its listeners");
+    let (q, ..) = pumping();
+    p = q;
+    p.track_mut(kick).unwrap().mute = true;
+    p.add_track("More", Instrument::new(InstrumentKind::Fm)).unwrap();
+    p.tracks.rotate_right(1);
+    assert!(now(&p) < -4.0, "tracks moved");
+    // On the return and master busses too.
+    p.track_mut(bass).unwrap().effects.clear();
+    let mut fx = Effect::new(SlotId(p.fresh()), EffectKind::Sidechain);
+    fx.key = Some(kick);
+    p.master.effects.push(fx);
+    p.validate().unwrap();
+    assert!(now(&p) < -4.0, "master");
 }

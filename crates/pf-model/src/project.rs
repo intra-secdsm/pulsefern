@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 /// Bumped whenever the manifest changes incompatibly.
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 pub const MAX_TRACKS: usize = 32;
 pub const MAX_PATTERNS: usize = 256;
@@ -351,6 +351,10 @@ impl Project {
         for s in &mut self.scenes {
             s.slots.remove(&id);
         }
+        let buses = self.returns.iter_mut().chain([&mut self.master]).map(|b| &mut b.effects);
+        for e in self.tracks.iter_mut().map(|t| &mut t.effects).chain(buses).flatten() {
+            e.key = e.key.filter(|k| *k != id);
+        }
     }
 
     /// Independent copy of a track, including its patterns and scene slots.
@@ -498,6 +502,9 @@ impl Project {
                 if !unique(e.id.0) {
                     return err("duplicate id".into());
                 }
+                if e.key.is_some_and(|k| self.track(k).is_none()) {
+                    return err(format!("\"{}\" listens to a missing track", b.name));
+                }
             }
         }
         for t in &self.tracks {
@@ -505,6 +512,9 @@ impl Project {
             check_strip(&t.strip, &t.effects)?;
             if !unique(t.id.0) || t.effects.iter().any(|e| !unique(e.id.0)) {
                 return ctx("duplicate id");
+            }
+            if t.effects.iter().any(|e| e.key.is_some_and(|k| self.track(k).is_none())) {
+                return ctx("listens to a missing track");
             }
             if t.instrument.lanes.len() > MAX_LANES || (t.instrument.is_drum() && t.instrument.lanes.is_empty()) {
                 return ctx("invalid drum lane count");

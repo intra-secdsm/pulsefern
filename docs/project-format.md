@@ -32,7 +32,7 @@ unique in the project. Musical positions and lengths are in ticks, 960 to a quar
 
 | Field | Meaning |
 |---|---|
-| `schema` | Format version, currently 1 |
+| `schema` | Format version, currently 2 |
 | `name`, `notes`, `genre` | Text |
 | `tempo` | Thousandths of a BPM: `120000` is 120 BPM. Range 40 to 300 BPM |
 | `sig` | `{num, den}` |
@@ -51,9 +51,11 @@ unique in the project. Musical positions and lengths are in ticks, 960 to a quar
 A **track** has `id`, `name`, `color` (RGB), `instrument`, `patterns`, `effects`, `strip`, `mute`, `solo`, `arp`
 (`{on, mode, rate, octaves, gate}`), `scale_lock` and `gen_lock`.
 
-An **instrument** has `kind` (`Drum`, `Bass`, `Poly`, `Sampler`), `preset` (a display name) and `params`, a map from
-parameter key to value. A `Sampler` names its audio in `sample`. A `Drum` has `lanes` in place of `params`, each
-`{name, model, choke, sample, params}`. An **effect** is `{id, kind, bypass, params}`. Missing parameters take their
+An **instrument** has `kind` (`Drum`, `Bass`, `Poly`, `Sampler`, `Fm`, `Wavetable`, `Granular`), `preset` (a display name) and `params`, a map from
+parameter key to value. A `Sampler` or `Granular` names its audio in `sample`. A `Drum` has `lanes` in place of `params`, each
+`{name, model, choke, sample, params}`. An **effect** is `{id, kind, bypass, params}`, and a
+`Sidechain` may have `key`, the id of the track it listens to. Modulation parameters are left out while they have
+their default value. Missing parameters take their
 defaults and unknown ones are ignored, so adding a parameter needs no new schema version. Keys, ranges and defaults
 are listed in `crates/pf-model/src/params.rs`.
 
@@ -78,7 +80,8 @@ Because of these positions the parameter tables may only ever be extended at the
 
 A file with a higher `schema` than the program knows is refused with a request to update. Older files are upgraded in
 memory, one version at a time, by the functions in `STEPS` in `package.rs`, each of which turns the JSON of one
-version into the next. The file itself changes only when the user saves. To introduce schema *n + 1*: raise
+version into the next. The file itself changes only when the user saves. Version 2 added the FM, wavetable and granular
+instruments, five effects and `key`; version 1 files need no changes. To introduce schema *n + 1*: raise
 `SCHEMA_VERSION`; the build then fails until `STEPS` has a function for schema *n*.
 
 ### Limits and checks
@@ -115,7 +118,7 @@ refused before writing starts.
 
 ```text
 recovery/autosave.pulsefern          unsaved work, a normal package
-presets/<kind>/<name>.json           kind is drum, bass, poly or sampler
+presets/<kind>/<name>.json           drum, bass, poly, sampler, fm, wavetable or granular
 presets/<kind>/assets/<sha256>.wav   samples used by those presets
 patterns/<name>.json
 ```
@@ -123,15 +126,15 @@ patterns/<name>.json
 Autosave writes only the recovery copy, never the user's own file. File names are derived from the given name; names
 that would be unsafe or ambiguous on some system get a short hash, and the full name is stored inside.
 
-**Preset**: `{format: "pulsefern-preset", version: 1, name, instrument, samples}`. `instrument` is as in a manifest
+**Preset**: `{format: "pulsefern-preset", version: 2, name, instrument, samples}`. `instrument` is as in a manifest
 and `samples` lists the assets it uses, with the audio in `assets/` beside the file. Loading one into a project reuses
 audio the project already has.
 
-**Pattern**: `{format: "pulsefern-pattern", version: 1, name, instrument, effects, pattern}`. `instrument` is the kind
+**Pattern**: `{format: "pulsefern-pattern", version: 2, name, instrument, effects, pattern}`. `instrument` is the kind
 of instrument and `effects` the kinds of insert the pattern was written for. On import all ids are replaced. Locks and
 automation that would land on a different parameter are left out and counted. Drum patterns only go to drum tracks.
 
-Both are limited to 8 MB and refuse newer versions in the same way as projects.
+Version 1 of either still opens. Both are limited to 8 MB and refuse newer versions in the same way as projects.
 
 ## Exported audio
 

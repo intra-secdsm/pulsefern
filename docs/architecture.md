@@ -20,7 +20,7 @@ pulsefern (window, binary)          render_cli (headless)
 | pf-model | The project: tracks, patterns, notes, locks, scenes, song. Limits and validation. No UI, device or file code. |
 | pf-sequencer | Compiles a project into an immutable snapshot and walks it with an integer sample clock. |
 | pf-dsp | Oscillators, filters, envelopes and effects. |
-| pf-instruments | Drum machine, mono and poly synthesizer, sampler. |
+| pf-instruments | Drum machine, the synthesizers, sampler and modulation matrix. See [sound.md](sound.md). |
 | pf-engine | Mixer graph, live synchronisation, offline renderer, telemetry. |
 | pf-audio-io | Output devices, callback statistics, silent fallback clock. |
 | pf-project | Packages, autosave, imports, WAV files. See [project-format.md](project-format.md). |
@@ -47,7 +47,13 @@ Every event carries its exact offset inside the block. Note-offs come before not
 the same sample.
 
 A parameter's value is chosen in this order: the note's lock, then automation, then the
-knob.
+knob. The routes of the modulation matrix then move that value.
+
+## Sidechains
+
+An effect can listen to another track. The engine keeps the last 32-frame quantum of every
+track, taken before mute and fader, and hands it to the effect in the next quantum. This
+constant delay of 0.7 ms makes the result independent of the order of the tracks.
 
 ## Threads
 

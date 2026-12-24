@@ -1,4 +1,4 @@
-use crate::{AssetId, DRUM, DRUM_STRIDE, EffectKind, ParamSpec, SAMPLER, SYNTH, SlotId, drum, synth};
+use crate::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -8,6 +8,19 @@ type KeyedValues = BTreeMap<String, f32>;
 
 fn to_keys(specs: &[ParamSpec], v: &[f32]) -> KeyedValues {
     specs.iter().zip(v).map(|(s, v)| (s.key.to_string(), *v)).collect()
+}
+/// Values as stored. The modulation block is mostly unused, so its parameters
+/// are written only where they differ from their defaults.
+fn to_file(kind: InstrumentKind, v: &[f32]) -> KeyedValues {
+    let mut m = to_keys(kind.specs(), v);
+    if let Some(b) = kind.mod_base() {
+        for (s, v) in kind.specs().iter().zip(v).skip(b).take(modulation::COUNT) {
+            if *v == s.default {
+                m.remove(s.key);
+            }
+        }
+    }
+    m
 }
 /// Missing keys take defaults and unknown keys are ignored, which is what lets
 /// older and newer files load after parameters are appended.
@@ -24,17 +37,30 @@ pub enum InstrumentKind {
     Bass,
     Poly,
     Sampler,
+    Fm,
+    Wavetable,
+    Granular,
 }
 
 impl InstrumentKind {
-    pub const ALL: [InstrumentKind; 4] =
-        [InstrumentKind::Drum, InstrumentKind::Bass, InstrumentKind::Poly, InstrumentKind::Sampler];
+    pub const ALL: [InstrumentKind; 7] = [
+        InstrumentKind::Drum,
+        InstrumentKind::Bass,
+        InstrumentKind::Poly,
+        InstrumentKind::Sampler,
+        InstrumentKind::Fm,
+        InstrumentKind::Wavetable,
+        InstrumentKind::Granular,
+    ];
     pub fn name(self) -> &'static str {
         match self {
             InstrumentKind::Drum => "Drum machine",
             InstrumentKind::Bass => "Mono bass",
             InstrumentKind::Poly => "Poly synth",
             InstrumentKind::Sampler => "Sampler",
+            InstrumentKind::Fm => "FM synth",
+            InstrumentKind::Wavetable => "Wavetable synth",
+            InstrumentKind::Granular => "Granular synth",
         }
     }
     /// Parameter table for one lane (drums) or the whole instrument.
@@ -43,7 +69,60 @@ impl InstrumentKind {
             InstrumentKind::Drum => DRUM,
             InstrumentKind::Bass | InstrumentKind::Poly => SYNTH,
             InstrumentKind::Sampler => SAMPLER,
+            InstrumentKind::Fm => FM,
+            InstrumentKind::Wavetable => WAVETABLE,
+            InstrumentKind::Granular => GRANULAR,
         }
+    }
+    /// Whether the instrument plays an audio file of the project.
+    pub fn uses_sample(self) -> bool {
+        matches!(self, InstrumentKind::Sampler | InstrumentKind::Granular)
+    }
+    /// Parameter that sets the overall level.
+    pub fn level_param(self) -> usize {
+        match self {
+            InstrumentKind::Drum => drum::LEVEL,
+            InstrumentKind::Bass | InstrumentKind::Poly => synth::LEVEL,
+            InstrumentKind::Sampler => sampler::GAIN,
+            _ => voice::LEVEL,
+        }
+    }
+    /// Parameter that opens the filter, or the volume where there is none.
+    pub fn cutoff_param(self) -> Option<usize> {
+        match self {
+            InstrumentKind::Drum => None,
+            InstrumentKind::Bass | InstrumentKind::Poly => Some(synth::CUTOFF),
+            InstrumentKind::Sampler => Some(sampler::CUTOFF),
+            _ => Some(voice::CUTOFF),
+        }
+    }
+    /// Where the modulation block starts. Drums have none.
+    pub fn mod_base(self) -> Option<usize> {
+        match self {
+            InstrumentKind::Drum => None,
+            InstrumentKind::Bass | InstrumentKind::Poly => Some(synth::MOD),
+            InstrumentKind::Sampler => Some(sampler::MOD),
+            _ => Some(voice::MOD),
+        }
+    }
+    /// Whether a route may target parameter `i`. Choices cannot be modulated,
+    /// and neither can the modulation block, so routes cannot change routes.
+    /// A route may still reach the amplifier or filter envelope or the synth
+    /// LFO that drives it; that loop is one control step late and every value
+    /// is clamped to its range, so it stays bounded.
+    pub fn can_modulate(self, i: usize) -> bool {
+        self.mod_base().is_some_and(|b| {
+            !(b..b + modulation::COUNT).contains(&i) && self.specs().get(i).is_some_and(ParamSpec::smoothed)
+        })
+    }
+    /// Sources that exist in this instrument, `Off` first.
+    pub fn mod_sources(self) -> impl Iterator<Item = usize> {
+        use modulation::source::*;
+        (0..COUNT).filter(move |s| match *s {
+            SYNTH_LFO => matches!(self, InstrumentKind::Bass | InstrumentKind::Poly),
+            FILTER_ENV => self != InstrumentKind::Sampler,
+            _ => true,
+        })
     }
 }
 
@@ -166,7 +245,7 @@ impl From<InstrumentRepr> for Instrument {
 impl From<Instrument> for InstrumentRepr {
     fn from(i: Instrument) -> Self {
         Self {
-            params: if i.kind == InstrumentKind::Drum { BTreeMap::new() } else { to_keys(i.kind.specs(), &i.params) },
+            params: if i.kind == InstrumentKind::Drum { BTreeMap::new() } else { to_file(i.kind, &i.params) },
             kind: i.kind,
             preset: i.preset,
             lanes: i.lanes,
@@ -235,6 +314,16 @@ impl Instrument {
             *x = v;
         }
     }
+    /// Set one route of the modulation matrix; used by factory content.
+    pub fn route(&mut self, slot: usize, source: usize, target: usize, amount: f32, both_ways: bool) {
+        use modulation::*;
+        let Some(b) = self.kind.mod_base().filter(|_| slot < SLOTS) else { return };
+        let at = b + ROUTES + slot * STRIDE;
+        for (i, v) in [(SOURCE, source as f32), (TARGET, target as f32), (AMOUNT, amount)] {
+            self.set_param((at + i) as u16, v);
+        }
+        self.set_param((at + RANGE) as u16, f32::from(both_ways));
+    }
     pub fn assets(&self) -> impl Iterator<Item = AssetId> + '_ {
         self.sample.into_iter().chain(self.lanes.iter().filter_map(|l| l.sample))
     }
@@ -247,6 +336,8 @@ pub struct Effect {
     pub kind: EffectKind,
     pub bypass: bool,
     pub params: Vec<f32>,
+    /// The track a sidechain listens to.
+    pub key: Option<TrackId>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -254,22 +345,24 @@ struct EffectRepr {
     id: SlotId,
     kind: EffectKind,
     bypass: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    key: Option<TrackId>,
     params: KeyedValues,
 }
 impl From<EffectRepr> for Effect {
     fn from(r: EffectRepr) -> Self {
-        Self { id: r.id, kind: r.kind, bypass: r.bypass, params: from_keys(r.kind.specs(), &r.params) }
+        Self { id: r.id, kind: r.kind, bypass: r.bypass, params: from_keys(r.kind.specs(), &r.params), key: r.key }
     }
 }
 impl From<Effect> for EffectRepr {
     fn from(e: Effect) -> Self {
-        Self { id: e.id, kind: e.kind, bypass: e.bypass, params: to_keys(e.kind.specs(), &e.params) }
+        Self { id: e.id, kind: e.kind, bypass: e.bypass, params: to_keys(e.kind.specs(), &e.params), key: e.key }
     }
 }
 
 impl Effect {
     pub fn new(id: SlotId, kind: EffectKind) -> Self {
-        Self { id, kind, bypass: false, params: defaults(kind.specs()) }
+        Self { id, kind, bypass: false, params: defaults(kind.specs()), key: None }
     }
     /// Builder used by factory content; `key` must exist.
     pub fn with(mut self, key: &str, v: f32) -> Self {

@@ -10,6 +10,8 @@ pub struct KnobMark {
     /// Value held by a step lock on the selected notes.
     pub lock: Option<f32>,
     pub automated: bool,
+    /// Moved by a route of the modulation matrix.
+    pub modulated: bool,
 }
 
 pub struct KnobResult {
@@ -26,6 +28,15 @@ fn arc(c: Pos2, r: f32, from: f32, to: f32) -> Vec<Pos2> {
             c + r * vec2(t.cos(), t.sin())
         })
         .collect()
+}
+
+/// A parameter's name without what the title of its group already says.
+fn short(spec: &ParamSpec) -> String {
+    let n = spec.name;
+    let numbered = ["Op ", "Route "].iter().find_map(|p| n.strip_prefix(p)?.get(2..));
+    let n = numbered.or_else(|| n.strip_prefix("Mod LFO ")).or_else(|| n.strip_prefix("Mod ")).unwrap_or(n);
+    let mut c = n.chars();
+    c.next().map_or(String::new(), |a| a.to_uppercase().chain(c).collect())
 }
 
 /// Rotary control: drag vertically, Shift for fine steps, wheel or arrow keys
@@ -100,10 +111,13 @@ pub fn knob(ui: &mut Ui, spec: &ParamSpec, value: f32, color: Color32, mark: Kno
     if mark.automated {
         p.circle_filled(pos2(rect.right() - 7.0, rect.top() + 6.0), 3.0, ACCENT);
     }
+    if mark.modulated {
+        p.circle_filled(pos2(rect.left() + 7.0, rect.top() + 6.0), 3.0, GOOD);
+    }
     if r.has_focus() {
         p.rect_stroke(rect, 4.0, Stroke::new(1.0, ACCENT), StrokeKind::Inside);
     }
-    let text = if hot { spec.format(changed.unwrap_or(shown)) } else { spec.name.to_string() };
+    let text = if hot { spec.format(changed.unwrap_or(shown)) } else { short(spec) };
     let g = p.layout(text, FontId::proportional(10.5), if hot { TEXT } else { DIM }, size.x);
     let g_pos = pos2(c.x - g.size().x * 0.5, rect.top() + 45.0);
     p.with_clip_rect(rect.expand(2.0)).galley(g_pos, g, TEXT);
@@ -119,11 +133,13 @@ pub fn knob(ui: &mut Ui, spec: &ParamSpec, value: f32, color: Color32, mark: Kno
 pub fn choice(ui: &mut Ui, spec: &ParamSpec, value: f32, mark: KnobMark) -> KnobResult {
     let shown = mark.lock.unwrap_or(value);
     let mut changed = None;
+    let longest = spec.labels.iter().map(|l| l.len()).max().unwrap_or(0);
+    let width = if longest > 11 { 142.0 } else { 92.0 };
     let r = ui
-        .allocate_ui_with_layout(vec2(92.0, 68.0), Layout::top_down(Align::Min), |ui| {
-            ui.set_min_size(vec2(92.0, 68.0));
+        .allocate_ui_with_layout(vec2(width, 68.0), Layout::top_down(Align::Min), |ui| {
+            ui.set_min_size(vec2(width, 68.0));
             ui.add_space(8.0);
-            ui.label(RichText::new(spec.name).size(10.5).color(if mark.lock.is_some() { LOCK } else { DIM }));
+            ui.label(RichText::new(short(spec)).size(10.5).color(if mark.lock.is_some() { LOCK } else { DIM }));
             if spec.labels.len() == 2 {
                 let on = shown >= 0.5;
                 let b = ui.selectable_label(on, spec.labels[usize::from(on)]);
@@ -133,7 +149,7 @@ pub fn choice(ui: &mut Ui, spec: &ParamSpec, value: f32, mark: KnobMark) -> Knob
                 b
             } else {
                 ComboBox::from_id_salt((ui.scope_id(), spec.key))
-                    .width(84.0)
+                    .width(width - 8.0)
                     .selected_text(spec.format(shown))
                     .show_ui(ui, |ui| {
                         for (i, l) in spec.labels.iter().enumerate() {
@@ -146,6 +162,14 @@ pub fn choice(ui: &mut Ui, spec: &ParamSpec, value: f32, mark: KnobMark) -> Knob
             }
         })
         .inner;
+    if spec.labels.len() != 2 {
+        let val = spec.format(shown);
+        r.widget_info(|| {
+            let mut i = WidgetInfo::labeled(Role::ComboBox, true, spec.name);
+            i.current_text_value = Some(val.clone());
+            i
+        });
+    }
     KnobResult { changed, response: r }
 }
 
@@ -249,7 +273,7 @@ pub fn lamp(ui: &mut Ui, text: &str, on: bool, color: Color32, tip: &str) -> Res
 pub fn combo(ui: &mut Ui, name: &str, width: f32, text: impl Into<WidgetText>, add: impl FnOnce(&mut Ui)) -> Response {
     let text: WidgetText = text.into();
     let value = text.text().to_owned();
-    let r = ComboBox::from_id_salt(name).width(width).selected_text(text).show_ui(ui, add).response;
+    let r = ComboBox::from_id_salt(name).width(width).height(420.0).selected_text(text).show_ui(ui, add).response;
     r.widget_info(|| {
         let mut i = WidgetInfo::labeled(Role::ComboBox, true, name);
         i.current_text_value = Some(value.clone());
@@ -263,6 +287,8 @@ pub fn combo(ui: &mut Ui, name: &str, width: f32, text: impl Into<WidgetText>, a
 /// previous frame, so the first frame after a change may be laid out wrongly
 /// and is drawn again at once.
 pub struct Flow {
+    /// Several flows can follow each other in one panel.
+    id: Id,
     origin: Pos2,
     width: f32,
     at: Vec2,
@@ -273,14 +299,21 @@ pub struct Flow {
 
 impl Flow {
     pub fn show(ui: &mut Ui, add: impl FnOnce(&mut Ui, &mut Flow)) {
-        let mut f =
-            Flow { origin: ui.cursor().min, width: ui.available_width(), at: Vec2::ZERO, row: 0.0, used: 0.0, n: 0 };
+        let mut f = Flow {
+            id: ui.next_auto_id(),
+            origin: ui.cursor().min,
+            width: ui.available_width(),
+            at: Vec2::ZERO,
+            row: 0.0,
+            used: 0.0,
+            n: 0,
+        };
         add(ui, &mut f);
         ui.allocate_rect(Rect::from_min_size(f.origin, vec2(f.used, f.at.y + f.row)), Sense::hover());
     }
     pub fn item(&mut self, ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
         const GAP: f32 = 6.0;
-        let key = ui.scope_id().with(("flow", self.n));
+        let key = self.id.with(("flow", self.n));
         self.n += 1;
         let known: Option<Vec2> = ui.data(|d| d.get_temp(key));
         if self.at.x > 0.0 && self.at.x + known.map_or(0.0, |s| s.x) > self.width {

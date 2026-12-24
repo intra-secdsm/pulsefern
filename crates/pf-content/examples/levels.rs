@@ -1,5 +1,6 @@
 //! Prints the measurements used to balance the factory content:
-//! `cargo run --release -p pf-content --example levels`
+//! `cargo run --release -p pf-content --example levels`, followed by
+//! `-- presets` to leave out the kits and starters.
 #[path = "../tests/common/mod.rs"]
 mod common;
 
@@ -16,12 +17,15 @@ fn main() {
                 "{:12} {:18} {:6.1} {:6.1} {:6.1}",
                 kind.name(),
                 p.name,
-                audition_level(kind, &f),
+                audition_level(p, &f),
                 peak_db(&f),
                 loudness(&f)
             )
         });
         println!("{}", rows.join("\n"));
+    }
+    if std::env::args().any(|a| a == "presets") {
+        return;
     }
     println!("\nkits: loudness/peak of each lane on its own");
     let rows = parallel(presets(InstrumentKind::Drum), |k| {

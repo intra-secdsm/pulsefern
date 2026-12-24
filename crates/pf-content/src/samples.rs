@@ -1,5 +1,5 @@
 //! Factory samples, computed from scratch with this repository's own DSP.
-use pf_dsp::{Block, Ctx, FxUnit, QUANTUM};
+use pf_dsp::{Block, Ctx, FxUnit, QUANTUM, Svf, SvfCoef};
 use pf_instruments::{DrumMachine, Trigger};
 use pf_model::*;
 use std::f32::consts::TAU;
@@ -11,7 +11,7 @@ type Frames = Vec<[f32; 2]>;
 type Generator = fn() -> Frames;
 
 /// Name and generator of every sample.
-static TABLE: [(&str, Generator); 7] = [
+static TABLE: [(&str, Generator); 10] = [
     ("Break Cellar 165", cellar),
     ("Break Porch 90", porch),
     ("Break Kiln 135", kiln),
@@ -19,6 +19,9 @@ static TABLE: [(&str, Generator); 7] = [
     ("Minor Stab", stab),
     ("Glass Pluck", glass),
     ("Anvil", anvil),
+    ("Choir Breath", choir),
+    ("Bowed Tin", bowed),
+    ("Rain Garden", rain),
 ];
 
 /// Original samples, generated deterministically. The breaks are two bars long
@@ -304,6 +307,129 @@ fn anvil() -> Frames {
     let mut f = modes(410.0, 1.5, &set);
     effects(&mut f, 120.0, &[effect(EffectKind::Distortion, &[("drive", 10.0), ("tone", 12_000.0)])]);
     f
+}
+
+/// Voices holding C4 for five seconds while their mouths move from "oo" over
+/// "ah" to "ee", with breath in the same formants. Made for the granular synth.
+fn choir() -> Frames {
+    const VOWELS: [[f32; 3]; 4] =
+        [[320.0, 800.0, 2_300.0], [560.0, 950.0, 2_500.0], [760.0, 1_250.0, 2_700.0], [330.0, 2_200.0, 3_000.0]];
+    const WIDTHS: [f32; 3] = [90.0, 130.0, 260.0];
+    const LEVELS: [f32; 3] = [1.0, 0.55, 0.28];
+    let mut f = vec![[0.0f32; 2]; seconds(5.0)];
+    let len = f.len() as f32;
+    let formant = |x: f32, j: usize| {
+        let x = x * 2.999;
+        let i = x as usize;
+        VOWELS[i][j] + (VOWELS[i + 1][j] - VOWELS[i][j]) * (x - i as f32)
+    };
+    let mut rng = Rng::new(91);
+    for voice in 0..6 {
+        let detune = (voice as f32 - 2.5) * 0.045;
+        let (drift, phase, pan) = (0.15 + 0.1 * rng.unit(), rng.unit() * TAU, voice as f32 / 5.0);
+        for h in 1..=14 {
+            let start = rng.unit() * TAU;
+            let mut at = 0.0f32;
+            for (i, y) in f.iter_mut().enumerate() {
+                let t = i as f32 / RATE as f32;
+                let sway = 0.10 * (TAU * 4.9 * t + phase).sin() * (t * 0.7).min(1.0) + 0.05 * (TAU * drift * t).sin();
+                let hz = pitch_hz(60.0 + detune + sway) * h as f32;
+                at = (at + hz / RATE as f32).fract();
+                let x = i as f32 / len;
+                let level = (0..3).map(|j| LEVELS[j] / (1.0 + ((hz - formant(x, j)) / WIDTHS[j]).powi(2))).sum::<f32>();
+                let v = (at * TAU + start).sin() * level / (h as f32).sqrt();
+                y[0] += v * (1.0 - pan);
+                y[1] += v * pan;
+            }
+        }
+    }
+    for side in 0..2 {
+        for j in 0..3 {
+            let mut band = Svf::default();
+            for (i, y) in f.iter_mut().enumerate() {
+                let hz = formant(i as f32 / len, j);
+                let n = band.tick(rng.unit() * 2.0 - 1.0, &SvfCoef::new(hz, WIDTHS[j] * 1.5 / hz, RATE as f32)).band;
+                y[side] += n * LEVELS[j] * 0.05;
+            }
+        }
+    }
+    effects(&mut f, 120.0, &[effect(EffectKind::Reverb, &[("size", 0.6), ("decay", 1.8), ("mix", 0.22)])]);
+    fade_in(&mut f, 0.05);
+    fade_out(&mut f, 0.1);
+    f
+}
+
+/// A bowed sheet of tin: partials of C3 that swell and fade out of step.
+fn bowed() -> Frames {
+    const PARTIALS: [(f32, f32); 11] = [
+        (1.0, 1.0),
+        (2.0, 0.7),
+        (2.99, 0.55),
+        (4.02, 0.4),
+        (5.04, 0.4),
+        (6.76, 0.22),
+        (8.1, 0.25),
+        (9.4, 0.12),
+        (11.2, 0.14),
+        (13.9, 0.08),
+        (17.3, 0.06),
+    ];
+    let mut f = vec![[0.0f32; 2]; seconds(6.0)];
+    let mut rng = Rng::new(17);
+    for (ratio, level) in PARTIALS {
+        for side in 0..2 {
+            let hz = pitch_hz(48.0 + (rng.unit() - 0.5) * 0.08) * ratio;
+            let (r1, r2, p1, p2) = (0.2 + rng.unit(), 1.5 + 4.0 * rng.unit(), rng.unit() * TAU, rng.unit() * TAU);
+            for (i, y) in f.iter_mut().enumerate() {
+                let t = i as f32 / RATE as f32;
+                let swell = (0.55 + 0.45 * (TAU * r1 * t + p1).sin()) * (0.85 + 0.15 * (TAU * r2 * t + p2).sin());
+                y[side] += (TAU * (hz * t).fract() + p1).sin() * level * swell;
+            }
+        }
+    }
+    effects(
+        &mut f,
+        120.0,
+        &[
+            effect(EffectKind::Distortion, &[("drive", 3.0), ("tone", 9_000.0)]),
+            effect(EffectKind::Reverb, &[("size", 0.4), ("decay", 1.2), ("mix", 0.2)]),
+        ],
+    );
+    fade_in(&mut f, 0.05);
+    fade_out(&mut f, 0.1);
+    f
+}
+
+/// Drops falling on tuned glass and wood, all from one pentatonic scale on C.
+fn rain() -> Frames {
+    let mut f = vec![[0.0f32; 2]; seconds(6.0)];
+    let mut rng = Rng::new(204);
+    for _ in 0..70 {
+        let at = rng.below(f.len() - seconds(0.3));
+        let semis = [0.0, 2.0, 4.0, 7.0, 9.0][rng.below(5)] + 12.0 * rng.below(3) as f32;
+        let hz = pitch_hz(60.0 + semis);
+        let (level, pan, decay) = (0.2 + 0.8 * rng.unit().powi(2), rng.unit(), 5.0 + 14.0 * rng.unit());
+        let hard = rng.unit() * 0.4;
+        let n = f.len().min(at + seconds(1.2));
+        for (i, y) in f[at..n].iter_mut().enumerate() {
+            let t = i as f32 / RATE as f32;
+            let body = (TAU * (hz * t).fract()).sin() * (-t * decay).exp();
+            let knock = (TAU * (hz * 2.76 * t).fract()).sin() * (-t * decay * 6.0).exp() * hard;
+            let v = (body + knock) * level * (t * 2_000.0).min(1.0);
+            y[0] += v * (1.0 - pan);
+            y[1] += v * pan;
+        }
+    }
+    effects(&mut f, 120.0, &[effect(EffectKind::Reverb, &[("size", 0.7), ("decay", 2.0), ("mix", 0.25)])]);
+    fade_out(&mut f, 0.3);
+    f
+}
+
+fn fade_in(f: &mut Frames, time: f32) {
+    let n = seconds(time).min(f.len());
+    for (i, x) in f[..n].iter_mut().enumerate() {
+        *x = x.map(|v| v * i as f32 / n as f32);
+    }
 }
 
 fn fade_out(f: &mut Frames, time: f32) {

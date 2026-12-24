@@ -1,0 +1,57 @@
+{
+  "callback": {
+    "budget_us": 2666.6666666666665,
+    "count": 30000,
+    "heap_operations": 0,
+    "max_us": 1039.316,
+    "missed_deadlines": 0,
+    "p50_us": 801.652,
+    "p95_us": 816.512,
+    "p99_load_percent": 31.156950000000002,
+    "p99_us": 830.852
+  },
+  "config": {
+    "audio_seconds_per_run": 16.0,
+    "block_size": 128,
+    "runs": 5,
+    "sample_rate": 48000,
+    "seed": 42,
+    "tracks": 4
+  },
+  "cpu_percent_of_real_time": 29.789992765,
+  "cpu_seconds": 23.831994212,
+  "dropped_events": 0,
+  "fixture": {
+    "file": "digital.json",
+    "name": "Fixture: digital",
+    "sha256": "d38ec565058ebbf8b39356323ccdcfabbc4ac546c418a0dd137c7520f068a1a4",
+    "version": 2
+  },
+  "host": {
+    "arch": "x86_64",
+    "build": "release",
+    "cpu": "AMD Ryzen 9 5950X 16-Core Processor",
+    "kernel": "7.0.0-48-generic",
+    "logical_cpus": 32,
+    "os": "linux",
+    "os_release": "Ubuntu 26.04.1 LTS",
+    "render_cli": "0.1.0",
+    "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "kind": "headless throughput; no audio device or driver is involved",
+  "non_finite_resets": 0,
+  "peak_rss_bytes": 14254080,
+  "peak_voices": 33,
+  "real_time_factor": {
+    "max": 3.3570738053418854,
+    "median": 3.3564622102556103,
+    "min": 3.353663597690611
+  },
+  "render_seconds": {
+    "max": 4.770901891,
+    "median": 4.766923921,
+    "min": 4.766055478
+  },
+  "rss_bytes": 10612736,
+  "stuck_after_stop": 0
+}

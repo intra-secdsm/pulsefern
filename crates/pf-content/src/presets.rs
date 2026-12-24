@@ -1,6 +1,15 @@
 //! Factory presets: parameter values that differ from the initial patch.
 use crate::notation::lanes::*;
-use pf_model::{DRUM_STRIDE, Instrument, InstrumentKind, drum::*, sampler, synth};
+use pf_model::{DRUM_STRIDE, Instrument, InstrumentKind, drum::*};
+
+/// A route of the modulation matrix.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Route {
+    pub source: usize,
+    pub target: usize,
+    pub amount: f32,
+    pub both_ways: bool,
+}
 
 /// A named instrument setting. Drum presets are complete kits.
 #[derive(Debug)]
@@ -12,8 +21,9 @@ pub struct Preset {
     pub sample: Option<&'static str>,
     /// Added to the level of the instrument, in dB. Set by measurement so that
     /// presets are comparably loud, see `docs/content.md`.
-    trim: f32,
-    params: &'static [(u16, f32)],
+    pub(crate) trim: f32,
+    pub(crate) params: &'static [(u16, f32)],
+    pub(crate) routes: &'static [Route],
 }
 
 impl Preset {
@@ -25,11 +35,10 @@ impl Preset {
         for &(id, v) in self.params {
             i.set_param(id, v);
         }
-        let level = match self.kind {
-            InstrumentKind::Sampler => sampler::GAIN,
-            InstrumentKind::Drum => LEVEL,
-            _ => synth::LEVEL,
-        } as u16;
+        for (slot, r) in self.routes.iter().enumerate() {
+            i.route(slot, r.source, r.target, r.amount, r.both_ways);
+        }
+        let level = self.kind.level_param() as u16;
         for l in 0..i.lanes.len().max(1) as u16 {
             let id = l * DRUM_STRIDE + level;
             i.set_param(id, i.param(id).unwrap_or(0.0) + self.trim);
@@ -45,6 +54,9 @@ pub fn presets(kind: InstrumentKind) -> &'static [Preset] {
         InstrumentKind::Bass => BASS,
         InstrumentKind::Poly => POLY,
         InstrumentKind::Sampler => SAMPLER,
+        InstrumentKind::Fm => crate::digital::FM,
+        InstrumentKind::Wavetable => crate::digital::WAVETABLE,
+        InstrumentKind::Granular => crate::digital::GRANULAR,
     }
 }
 
@@ -57,6 +69,7 @@ macro_rules! kits {
             sample: None,
             trim: $trim,
             params: &[$($((($lane as u16) * DRUM_STRIDE + $p as u16, $v),)*)*],
+            routes: &[],
         }),*]
     };
 }
@@ -316,6 +329,7 @@ mod synths {
                 sample: None,
                 trim: $trim,
                 params: &[$(($p as u16, $v)),*],
+                routes: &[],
             }),*]
         };
     }
@@ -640,6 +654,7 @@ mod sampled {
                 sample: Some($sample),
                 trim: $trim,
                 params: &[$(($p as u16, $v)),*],
+                routes: &[],
             }),*]
         };
     }

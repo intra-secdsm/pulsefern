@@ -63,6 +63,12 @@ pub fn guess_role(t: &Track) -> Role {
     if t.instrument.kind == InstrumentKind::Bass {
         return Role::Bass;
     }
+    // The other synths play one voice for basses and for leads.
+    if t.instrument.kind.mod_base() == Some(voice::MOD) && t.instrument.params[voice::VOICES] < 0.5 {
+        let pitches = || t.patterns.iter().flat_map(|p| &p.notes).map(|n| n.pitch as u32);
+        let low = pitches().sum::<u32>() <= pitches().count() as u32 * 50;
+        return if low { Role::Bass } else { Role::Melody };
+    }
     let notes = || t.patterns.iter().flat_map(|p| p.notes.windows(2));
     let stacked = notes().filter(|w| w[0].start == w[1].start).count();
     if notes().count() > 0 && stacked * 4 < notes().count() { Role::Melody } else { Role::Chords }

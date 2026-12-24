@@ -1,0 +1,13 @@
+Fixture 'digital' with random edits and presets:
+default_output via PipeWire, 48000 Hz, 128..128 frames, 300 s, 112428 callbacks
+load p50 14.5 % p95 35.5 % p99 41.0 %, max 1471 us
+missed deadlines 0, xruns 0, stream errors 0, realtime denied false
+heap operations in callback 0, dropped commands or events 0
+18602 interface frames, 1 over 33 ms, 2768 random actions
+
+Demo song with random edits, presets and starters:
+default_output via PipeWire, 48000 Hz, 128..128 frames, 60 s, 22501 callbacks
+load p50 4.0 % p95 7.5 % p99 8.5 %, max 442 us
+missed deadlines 0, xruns 0, stream errors 0, realtime denied false
+heap operations in callback 0, dropped commands or events 0
+3733 interface frames, 0 over 33 ms, 568 random actions

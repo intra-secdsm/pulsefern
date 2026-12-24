@@ -3,12 +3,12 @@
     "budget_us": 10666.666666666666,
     "count": 7500,
     "heap_operations": 0,
-    "max_us": 795.862,
+    "max_us": 1043.556,
     "missed_deadlines": 0,
-    "p50_us": 608.529,
-    "p95_us": 748.012,
-    "p99_load_percent": 7.236384375,
-    "p99_us": 771.881
+    "p50_us": 628.44,
+    "p95_us": 776.162,
+    "p99_load_percent": 7.53395625,
+    "p99_us": 803.622
   },
   "config": {
     "audio_seconds_per_run": 16.0,
@@ -18,14 +18,14 @@
     "seed": 42,
     "tracks": 8
   },
-  "cpu_percent_of_real_time": 5.758828210000001,
-  "cpu_seconds": 4.607062568000001,
+  "cpu_percent_of_real_time": 5.961282655,
+  "cpu_seconds": 4.769026124,
   "dropped_events": 0,
   "fixture": {
     "file": "full-load.json",
     "name": "Fixture: full-load",
-    "sha256": "dc466452901cfc1d5455a1bc3551c11ecb9c1e62dd27f88035d3f1f88ce47ef1",
-    "version": 1
+    "sha256": "7ed826351739540843d38a3a229ebeb3c43c26eed3ab4be10ea7eba41511e58d",
+    "version": 2
   },
   "host": {
     "arch": "x86_64",
@@ -40,18 +40,18 @@
   },
   "kind": "headless throughput; no audio device or driver is involved",
   "non_finite_resets": 0,
-  "peak_rss_bytes": 17838080,
+  "peak_rss_bytes": 17702912,
   "peak_voices": 33,
   "real_time_factor": {
-    "max": 17.377485771140876,
-    "median": 17.373010247012967,
-    "min": 17.346926234390576
+    "max": 16.811855779537225,
+    "median": 16.776790375003532,
+    "min": 16.73927144313017
   },
   "render_seconds": {
-    "max": 0.922353608,
-    "median": 0.920968777,
-    "min": 0.920731584
+    "max": 0.955836104,
+    "median": 0.953698511,
+    "min": 0.95170933
   },
-  "rss_bytes": 5758976,
+  "rss_bytes": 5996544,
   "stuck_after_stop": 0
 }

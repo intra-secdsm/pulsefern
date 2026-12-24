@@ -48,8 +48,10 @@ pub fn first_sound(p: &mut Project, kind: InstrumentKind) -> Instrument {
 }
 
 /// A short phrase that shows off an instrument: start, length, pitch.
-fn phrase(kind: InstrumentKind) -> &'static [(u64, u64, u8)] {
-    match kind {
+fn phrase(i: &Instrument) -> &'static [(u64, u64, u8)] {
+    // The newer synths play basses too; those are the ones set to one voice.
+    let mono = i.kind.mod_base() == Some(voice::MOD) && i.params[voice::VOICES] < 0.5;
+    match i.kind {
         InstrumentKind::Drum => &[
             (0, 100, 0),
             (240, 100, 3),
@@ -60,20 +62,20 @@ fn phrase(kind: InstrumentKind) -> &'static [(u64, u64, u8)] {
             (960, 100, 1),
             (1200, 200, 4),
         ],
-        InstrumentKind::Bass => &[(0, 200, 36), (240, 200, 36), (480, 200, 48), (720, 450, 39)],
-        InstrumentKind::Poly => &[(0, 1100, 48), (0, 1100, 60), (0, 1100, 63), (0, 1100, 67)],
+        _ if mono || i.kind == InstrumentKind::Bass => &[(0, 200, 36), (240, 200, 36), (480, 200, 48), (720, 450, 39)],
         InstrumentKind::Sampler => &[(0, 2500, 60)],
+        _ => &[(0, 1100, 48), (0, 1100, 60), (0, 1100, 63), (0, 1100, 67)],
     }
 }
 
 impl App {
     fn try_instrument(&mut self, i: Instrument, assets: &[Asset]) {
-        let kind = i.kind;
+        let notes = phrase(&i);
         let mut p = Project::empty();
         if let Some(id) = p.add_track("Preview", i)
             && let Some(t) = p.track(id)
         {
-            self.audio.preview(t, assets, phrase(kind));
+            self.audio.preview(t, assets, notes);
         }
     }
     /// Give the selected track an instrument, remembering the old one so that
@@ -274,9 +276,9 @@ impl App {
         i.sample = Some(a.id);
         self.try_instrument(i, &[a]);
     }
-    /// Play an asset on the selected sampler track, or on a new one.
+    /// Play an asset on the selected track if it uses samples, or on a new sampler.
     fn use_sample(&mut self, id: AssetId, name: &str) {
-        if self.track().is_none_or(|t| t.instrument.kind != InstrumentKind::Sampler) {
+        if self.track().is_none_or(|t| !t.instrument.kind.uses_sample()) {
             self.add_track(InstrumentKind::Sampler);
         }
         let t = self.view.track;
@@ -326,9 +328,26 @@ impl App {
             });
         }
         ui.label(RichText::new("Factory").strong().color(ACCENT));
-        for f in pf_content::presets(InstrumentKind::Sampler) {
-            let Some(name) = f.sample.filter(|n| self.matches(&[n])) else { continue };
+        // The first preset made with a sample presents it; the rest are in Presets.
+        let kinds = [InstrumentKind::Sampler, InstrumentKind::Granular];
+        let mut seen = vec![];
+        for f in kinds.into_iter().flat_map(pf_content::presets) {
+            let Some(name) = f.sample.filter(|n| self.matches(&[n]) && !seen.contains(n)) else { continue };
+            seen.push(name);
             match row(ui, name, false) {
+                // A granular track takes the sample and keeps its sound.
+                Some(true) if self.track().is_some_and(|t| t.instrument.kind == InstrumentKind::Granular) => {
+                    let id = self.doc.edit("Add sample", |p| {
+                        if p.assets.len() < MAX_ASSETS { pf_content::add_sample(p, name) } else { None }
+                    });
+                    if let Some(id) = id {
+                        self.use_sample(id, name);
+                    }
+                }
+                Some(true) if f.kind == InstrumentKind::Granular => {
+                    self.add_track(InstrumentKind::Granular);
+                    self.use_instrument(f.name, |p| factory(f, p).ok_or_else(|| "the project is full".into()));
+                }
                 Some(true) => {
                     if self.track().is_none_or(|t| t.instrument.kind != InstrumentKind::Sampler) {
                         self.add_track(InstrumentKind::Sampler);

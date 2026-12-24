@@ -3,28 +3,28 @@ use std::f32::consts::TAU;
 
 /// Power-of-two ring buffer with fractional reads.
 #[derive(Clone, Debug)]
-struct Line {
+pub(crate) struct Line {
     buf: Vec<f32>,
     mask: usize,
     pos: usize,
 }
 
 impl Line {
-    fn new(max: usize) -> Self {
+    pub(crate) fn new(max: usize) -> Self {
         let n = (max + 4).next_power_of_two();
         Self { buf: vec![0.0; n], mask: n - 1, pos: 0 }
     }
     #[inline]
-    fn push(&mut self, x: f32) {
+    pub(crate) fn push(&mut self, x: f32) {
         self.buf[self.pos] = flush(x);
         self.pos = (self.pos + 1) & self.mask;
     }
-    fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.buf.fill(0.0);
     }
     /// Value `d` samples before the next write; `d >= 1`.
     #[inline]
-    fn read(&self, d: f32) -> f32 {
+    pub(crate) fn read(&self, d: f32) -> f32 {
         let i = d as usize;
         let f = d - i as f32;
         let a = self.buf[self.pos.wrapping_sub(i) & self.mask];

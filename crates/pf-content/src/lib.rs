@@ -4,6 +4,7 @@
 //!
 //! Nothing here can panic on bad content: mistakes in the tables are collected
 //! while building and reported by the tests.
+mod digital;
 mod notation;
 mod presets;
 mod samples;

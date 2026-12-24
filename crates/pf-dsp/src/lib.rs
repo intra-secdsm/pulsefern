@@ -1,5 +1,6 @@
 //! Allocation-free signal processing. Every processor works on fixed blocks of
 //! [`QUANTUM`] frames, which also makes output independent of device buffer size.
+pub mod color;
 pub mod dynamics;
 pub mod env;
 pub mod filter;
@@ -8,6 +9,7 @@ pub mod osc;
 pub mod smooth;
 pub mod space;
 
+pub use color::*;
 pub use dynamics::*;
 pub use env::*;
 pub use filter::*;

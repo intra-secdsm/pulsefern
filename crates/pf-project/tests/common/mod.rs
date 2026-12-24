@@ -50,7 +50,7 @@ pub fn full() -> Project {
     }
     for (i, k) in InstrumentKind::ALL.into_iter().enumerate() {
         let id = p.add_track(&format!("track {i}"), Instrument::new(k)).unwrap();
-        let fx = [EffectKind::ALL[i], EffectKind::ALL[i + 4]].map(|k| Effect::new(SlotId(p.fresh()), k));
+        let fx = [EffectKind::ALL[i], EffectKind::ALL[i + 6]].map(|k| Effect::new(SlotId(p.fresh()), k));
         p.duplicate_pattern(id, p.track(id).unwrap().patterns[0].id).unwrap();
         let t = p.track_mut(id).unwrap();
         t.effects = fx.to_vec();

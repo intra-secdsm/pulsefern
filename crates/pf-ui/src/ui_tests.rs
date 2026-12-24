@@ -145,6 +145,84 @@ fn every_panel_draws_for_every_instrument() {
     }
 }
 
+/// Open the drop-down called `name` and take the entry `entry`.
+fn choose(h: &mut H, name: &str, entry: &str) {
+    h.get_by_label(name).scroll_to_me();
+    h.run_steps(20);
+    h.get_by_label(name).click();
+    h.run_steps(3);
+    shot(h, &format!("choose-{name}"));
+    take(h, entry);
+}
+/// Click an entry of the open drop-down.
+fn take(h: &mut H, entry: &str) {
+    h.get_by_role_and_label(egui::accesskit::Role::Button, entry).click();
+    h.run_steps(3);
+}
+
+#[test]
+fn routes_are_made_and_undone_in_the_sound_panel() {
+    for kind in [InstrumentKind::Bass, InstrumentKind::Fm, InstrumentKind::Granular] {
+        let mut p = Project::empty();
+        p.add_track("Lead", Instrument::new(kind)).unwrap();
+        let mut h = open(p);
+        h.state_mut().view.bottom = Bottom::Sound;
+        h.run_steps(3);
+        choose(&mut h, "Route 1 source", "Mod LFO");
+        choose(&mut h, "Route 1 target", "Cutoff");
+        let i = h.state().project().tracks[0].instrument.clone();
+        let base = kind.mod_base().unwrap() + modulation::ROUTES;
+        assert_eq!(i.params[base + modulation::SOURCE] as usize, modulation::source::LFO);
+        assert_eq!(i.params[base + modulation::TARGET] as usize, kind.cutoff_param().unwrap());
+        assert_eq!(i.params[base + modulation::RANGE], 1.0, "an LFO swings both ways unless told otherwise");
+        shot(&mut h, &format!("routes-{}", kind.name()));
+        h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+        h.run_steps(2);
+        h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+        h.run_steps(2);
+        assert_eq!(h.state().project().tracks[0].instrument, Instrument::new(kind));
+    }
+}
+
+#[test]
+fn a_sidechain_offers_the_other_tracks() {
+    let mut p = Project::empty();
+    let kick = p.add_track("Thump", Instrument::new(InstrumentKind::Drum)).unwrap();
+    let bass = p.add_track("Low", Instrument::new(InstrumentKind::Bass)).unwrap();
+    let e = Effect::new(SlotId(p.fresh()), EffectKind::Sidechain);
+    p.tracks[1].effects.push(e);
+    let mut h = open(p);
+    h.state_mut().select_track(bass);
+    h.state_mut().view.bottom = Bottom::Sound;
+    h.run_steps(3);
+    let before = h.query_all_by_label("Low").count();
+    h.get_by_label("Sidechain source").scroll_to_me();
+    h.run_steps(20);
+    h.get_by_label("Sidechain source").click();
+    h.run_steps(3);
+    shot(&mut h, "sidechain");
+    assert_eq!(h.query_all_by_label("Low").count(), before, "a track cannot listen to itself");
+    take(&mut h, "Thump");
+    assert_eq!(h.state().project().tracks[1].effects[0].key, Some(kick));
+}
+
+#[test]
+fn notes_on_missing_drum_lanes_do_no_harm() {
+    let mut p = Project::empty();
+    let t = p.add_track("Small kit", Instrument::new(InstrumentKind::Drum)).unwrap();
+    let pat = p.tracks[0].patterns[0].id;
+    p.add_note(t, pat, Note::new(0, STEP, 11));
+    p.add_note(t, pat, Note::new(STEP, STEP, 90));
+    p.tracks[0].instrument.lanes.truncate(1);
+    let mut h = open(p);
+    for e in [Editor::Steps, Editor::Roll, Editor::Tracker, Editor::Song] {
+        show(&mut h, e);
+        h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+        h.run_steps(3);
+        shot(&mut h, &format!("missing-lanes-{e:?}"));
+    }
+}
+
 #[test]
 fn an_empty_project_is_usable() {
     let mut h = open(Project::empty());
@@ -480,7 +558,8 @@ fn small_and_scaled_windows_stay_usable() {
 
 /// T14: plays through the real output while the interface edits at random.
 /// Run it with `--release -- --ignored --nocapture live_soak`. Environment:
-/// `SOAK_SECONDS` (default 20), `SOAK_BUFFER` (128), `SOAK_LEVEL` (0.02).
+/// `SOAK_SECONDS` (default 20), `SOAK_BUFFER` (128), `SOAK_LEVEL` (0.02),
+/// `SOAK_PROJECT` (a file to play instead of the demo).
 #[test]
 #[ignore = "needs a sound card"]
 fn live_soak() {
@@ -489,8 +568,10 @@ fn live_soak() {
     let var = |n: &str, d: f64| std::env::var(n).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
     let (secs, buffer, level) = (var("SOAK_SECONDS", 20.0), var("SOAK_BUFFER", 128.0), var("SOAK_LEVEL", 0.02));
     let db = 20.0 * (level as f32).log10();
+    let given = std::env::var("SOAK_PROJECT").ok().map(|path| pf_project::load(path.as_ref()).unwrap().project);
+    let song = given.clone().unwrap_or_else(pf_content::demo);
     let prefs = Prefs { show_welcome: false, monitor_db: db, buffer: Some(buffer as u32), ..Default::default() };
-    let app = App::with_project(pf_content::demo(), prefs);
+    let app = App::with_project(song, prefs);
     let mut h =
         Harness::builder().with_size(vec2(1440.0, 900.0)).build_ui_state(|ui, app: &mut App| app.frame(ui), app);
     crate::theme::install(&h.ctx);
@@ -508,7 +589,7 @@ fn live_soak() {
             let (nt, ns) = (app.project().tracks.len(), app.project().scenes.len());
             let track = pick(&mut rng, nt);
             app.select_track(app.project().tracks[track].id);
-            match pick(&mut rng, 9) {
+            match pick(&mut rng, 10) {
                 0 => app.select_scene(app.project().scenes[pick(&mut rng, ns)].id),
                 1 => {
                     let v = rng.unit();
@@ -530,9 +611,17 @@ fn live_soak() {
                     });
                 }
                 7 => {
+                    let all = pf_content::presets(app.project().tracks[track].instrument.kind);
+                    let preset = &all[pick(&mut rng, all.len())];
+                    app.doc.edit("Preset", |p| p.tracks[track].instrument = preset.install(p));
+                }
+                8 => {
                     let g = Genre::ALL[pick(&mut rng, Genre::ALL.len())];
                     if rng.unit() < 0.1 {
-                        app.finish(Next::Starter(Some(g)));
+                        match &given {
+                            Some(song) => app.doc.edit("Start over", |p| p.clone_from(song)),
+                            None => app.finish(Next::Starter(Some(g))),
+                        }
                         app.play(0);
                     }
                 }

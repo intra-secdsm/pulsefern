@@ -213,11 +213,112 @@ fn random_and_extreme_settings_stay_finite() {
 
 #[test]
 fn feedback_paths_fall_silent() {
-    for kind in [EffectKind::Reverb, EffectKind::Delay, EffectKind::Filter, EffectKind::Chorus] {
+    for kind in [
+        EffectKind::Reverb,
+        EffectKind::Delay,
+        EffectKind::Filter,
+        EffectKind::Chorus,
+        EffectKind::Phaser,
+        EffectKind::Flanger,
+    ] {
         let mut u = unit(kind, &[("mix", 1.0)]);
         run_fx(&mut u, &mut |i| f32::from(i < 100), 10);
         let y = run_fx(&mut u, &mut |_| 0.0, 48_000 * 40 / QUANTUM);
         assert!(y[y.len() - 1_000..].iter().all(|v| *v == 0.0 || v.abs() > 1e-30), "{kind:?} left denormals");
         assert!(rms(&y[y.len() - 1_000..]) < 1e-6);
     }
+}
+
+/// Response of a phaser or flanger to a tone, in dB, with the sweep standing still.
+fn response(kind: EffectKind, set: &[(&str, f32)], hz: f32) -> f32 {
+    let mut all = vec![("depth", 0.0), ("feedback", 0.0), ("mix", 0.5)];
+    all.extend_from_slice(set);
+    let mut u = unit(kind, &all);
+    let y = run_fx(&mut u, &mut |i| (TAU * hz * i as f32 / SR).sin() * 0.5, 600);
+    20.0 * (rms(&y[9_600..]) * 2f32.sqrt() / 0.5).max(1e-6).log10()
+}
+
+#[test]
+fn phaser_notches_sit_around_its_center() {
+    // Four stages at one frequency: 180 degrees at 0.414 and 2.414 times it.
+    let at = |k: f32| response(EffectKind::Phaser, &[("stages", 0.0), ("center", 1_000.0)], 1_000.0 * k);
+    assert!(at(0.414) < -25.0 && at(2.414) < -20.0, "{} {}", at(0.414), at(2.414));
+    assert!(at(1.0) > -1.0 && at(0.02) > -1.0, "{} {}", at(1.0), at(0.02));
+}
+
+#[test]
+fn flanger_is_a_comb() {
+    let at = |hz: f32| response(EffectKind::Flanger, &[("delay", 0.002)], hz);
+    // Half a period of 250 Hz fits into 2 ms, a whole one of 500 Hz.
+    assert!(at(250.0) < -25.0 && at(500.0) > -0.5 && at(750.0) < -20.0);
+}
+
+#[test]
+fn crusher_quantises_level_and_time() {
+    let sine = |i: usize| (TAU * 100.0 * i as f32 / SR).sin() * 0.95;
+    let mut u = unit(EffectKind::Crusher, &[("bits", 3.0), ("rate", 48_000.0), ("tone", 18_000.0)]);
+    let mut held = unit(EffectKind::Crusher, &[("bits", 16.0), ("rate", 1_000.0), ("tone", 18_000.0)]);
+    let (a, b) = (run_fx(&mut u, &mut |i| sine(i), 300), run_fx(&mut held, &mut |i| sine(i), 300));
+    // Away from the edges, which the tone filter rounds off, only steps of 1/4 occur.
+    let flat = |y: &[f32]| {
+        let y = y[4_800..].to_vec();
+        y.windows(12).filter(|w| w.iter().all(|v| (v - w[0]).abs() < 1e-3)).map(|w| w[6]).collect::<Vec<_>>()
+    };
+    let steps = flat(&a);
+    assert!(steps.len() > 1_000 && steps.iter().all(|v| (v * 4.0 - (v * 4.0).round()).abs() < 0.01));
+    // A 1 kHz clock leaves ten values per 100 Hz cycle.
+    let mut values: Vec<i32> = flat(&b[..4_800 + 960]).iter().map(|v| (v * 500.0).round() as i32).collect();
+    values.dedup();
+    assert!((15..=22).contains(&values.len()), "{values:?}");
+    let mut quiet = unit(EffectKind::Crusher, &[("bits", 1.0), ("jitter", 1.0)]);
+    assert!(run_fx(&mut quiet, &mut |_| 0.0, 50).iter().all(|v| *v == 0.0), "silence stays silent");
+}
+
+#[test]
+fn width_changes_the_sides_and_keeps_the_middle() {
+    let go = |set: &[(&str, f32)], hz: f32| {
+        let mut u = unit(EffectKind::Width, set);
+        let c = Ctx::new(48_000, 120.0);
+        let (mut mid, mut side) = (vec![], vec![]);
+        for b in 0..600 {
+            let at = |i: usize, f: f32| (TAU * f * (b * QUANTUM + i) as f32 / SR).sin() * 0.3;
+            let mut l: Block = std::array::from_fn(|i| at(i, 700.0) + at(i, hz));
+            let mut r: Block = std::array::from_fn(|i| at(i, 700.0) - at(i, hz));
+            u.process(&mut l, &mut r, &c);
+            mid.extend((0..QUANTUM).map(|i| (l[i] + r[i]) * 0.5));
+            side.extend((0..QUANTUM).map(|i| (l[i] - r[i]) * 0.5));
+        }
+        let level = |x: &[f32]| rms(&x[9_600..]) * 2f32.sqrt() / 0.3;
+        (level(&mid), level(&side))
+    };
+    for w in [0.0, 1.0, 2.0] {
+        let (m, s) = go(&[("width", w), ("mono_below", 120.0)], 3_000.0);
+        assert!((m - 1.0).abs() < 0.01 && (s - w).abs() < 0.02, "width {w}: {m} {s}");
+    }
+    assert!(go(&[("width", 1.0), ("mono_below", 300.0)], 40.0).1 < 0.03, "bass is centred");
+}
+
+#[test]
+fn sidechain_ducks_to_its_key_and_recovers() {
+    let set = [("threshold", -20.0), ("ratio", 4.0), ("attack", 0.002), ("release", 0.1), ("listen_below", 150.0)];
+    let c = Ctx::new(48_000, 120.0);
+    // Gain while a tone of `hz` keys the unit for half a second, and well after.
+    let go = |hz: f32, keyed: bool| {
+        let mut u = unit(EffectKind::Sidechain, &set);
+        let mut y = vec![];
+        for b in 0..3_000 {
+            let on = if b < 750 { 1.0 } else { 0.0 };
+            let key: Block = std::array::from_fn(|i| (TAU * hz * (b * QUANTUM + i) as f32 / SR).sin() * on);
+            let (mut l, mut r) = ([0.5; QUANTUM], [0.5; QUANTUM]);
+            u.process_keyed(&mut l, &mut r, keyed.then_some(&key), &c);
+            y.extend(l.iter().map(|v| 20.0 * (v / 0.5).log10()));
+        }
+        (y[20_000..24_000].iter().sum::<f32>() / 4_000.0, y[90_000])
+    };
+    // 20 dB over the threshold at 4:1 is 15 dB of reduction, a little less
+    // because the key is a sine and not a constant.
+    let (low, after) = go(60.0, true);
+    assert!((-15.0..-9.0).contains(&low) && after > -0.05, "{low} {after}");
+    assert!(go(4_000.0, true).0 > -0.1, "hats above the listening range are ignored");
+    assert_eq!(go(60.0, false), (0.0, 0.0), "without a key nothing happens");
 }

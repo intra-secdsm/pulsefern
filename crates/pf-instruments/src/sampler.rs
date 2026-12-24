@@ -1,7 +1,8 @@
+use crate::matrix::{NoteMod, NoteState, TrackMod};
 use crate::{Tail, Trigger, VoiceLocks, velocity_gain};
 use pf_dsp::*;
 use pf_model::sampler::*;
-use pf_model::{Instrument, SAMPLER, SampleData};
+use pf_model::{Instrument, InstrumentKind, SAMPLER, SampleData};
 use std::sync::Arc;
 
 const VOICES: usize = 12;
@@ -37,6 +38,7 @@ struct SampleVoice {
     region: (f64, f64, f64, f64),
     reverse: bool,
     locks: VoiceLocks,
+    matrix: NoteMod,
     last: (f32, f32),
 }
 
@@ -48,6 +50,7 @@ pub struct Sampler {
     voices: Vec<SampleVoice>,
     last_pitch: f32,
     serial: u32,
+    matrix: TrackMod,
     pub(crate) tail: Tail,
     rate: f32,
 }
@@ -59,9 +62,10 @@ impl Sampler {
             sample: sample.filter(|s| s.frames.len() >= 4),
             cur: params.map(|p| p.value),
             params,
-            voices: (0..VOICES).map(|_| SampleVoice::new(rate)).collect(),
+            voices: (0..VOICES).map(|k| SampleVoice::new(k as u32, rate)).collect(),
             last_pitch: 60.0,
             serial: 0,
+            matrix: TrackMod::new(InstrumentKind::Sampler),
             tail: Tail::default(),
             rate,
         }
@@ -101,12 +105,13 @@ impl Sampler {
             self.tail.add(v.last.0, v.last.1);
         }
         let from = if t.glide { self.last_pitch } else { t.pitch as f32 };
-        v.start(t, locks, from, serial, &self.cur, s, self.rate);
+        v.start(t, locks, from, serial, &self.cur, s, &self.matrix, self.rate);
         self.last_pitch = t.pitch as f32;
     }
     pub fn note_off(&mut self, id: u32) {
         for v in self.voices.iter_mut().filter(|v| v.on && v.held && v.id == id) {
             v.held = false;
+            v.matrix.release();
             // Looped voices must stop on release even in one-shot mode.
             if v.gated || v.looping {
                 v.amp.release();
@@ -116,6 +121,7 @@ impl Sampler {
     pub fn release_all(&mut self) {
         for v in self.voices.iter_mut().filter(|v| v.on) {
             v.held = false;
+            v.matrix.release();
             v.amp.release();
         }
     }
@@ -125,10 +131,13 @@ impl Sampler {
             v.on = false;
         }
     }
-    pub fn render(&mut self, l: &mut Block, r: &mut Block, from: usize, to: usize) {
+    pub fn render(&mut self, l: &mut Block, r: &mut Block, from: usize, to: usize, c: &Ctx) {
+        if from == 0 {
+            self.matrix.tick(&self.cur, c);
+        }
         if let Some(s) = &self.sample {
             for v in self.voices.iter_mut().filter(|v| v.on) {
-                v.render(l, r, from, to, &self.cur, s, self.rate);
+                v.render(l, r, from, to, &self.cur, s, &self.matrix, self.rate);
             }
         }
         for i in from..to {
@@ -141,12 +150,13 @@ impl Sampler {
 
 /// Four-point Hermite interpolation, silent outside the sample.
 #[inline]
-fn read(f: &[[f32; 2]], pos: f64) -> [f32; 2] {
-    let i = pos.floor();
-    let t = (pos - i) as f32;
-    let i = i as isize;
+pub(crate) fn read(f: &[[f32; 2]], pos: f64) -> [f32; 2] {
+    let whole = pos as isize;
+    let i = if whole as f64 > pos { whole - 1 } else { whole };
+    let t = (pos - i as f64) as f32;
     let g = |k: isize| usize::try_from(i + k).ok().and_then(|k| f.get(k)).copied().unwrap_or([0.0; 2]);
-    let (a, b, c, d) = (g(-1), g(0), g(1), g(2));
+    let inside = usize::try_from(i - 1).ok().and_then(|k| f.get(k..k + 4)?.first_chunk::<4>());
+    let [a, b, c, d] = inside.copied().unwrap_or_else(|| [g(-1), g(0), g(1), g(2)]);
     std::array::from_fn(|k| {
         let m = 0.5 * (c[k] - a[k]);
         let n = 0.5 * (d[k] - b[k]);
@@ -158,7 +168,7 @@ fn read(f: &[[f32; 2]], pos: f64) -> [f32; 2] {
 }
 
 impl SampleVoice {
-    fn new(rate: f32) -> Self {
+    fn new(seed: u32, rate: f32) -> Self {
         Self {
             id: 0,
             on: false,
@@ -186,6 +196,7 @@ impl SampleVoice {
             region: (0.0, 0.0, 0.0, 0.0),
             reverse: false,
             locks: VoiceLocks::default(),
+            matrix: NoteMod::new(seed),
             last: (0.0, 0.0),
         }
     }
@@ -199,9 +210,22 @@ impl SampleVoice {
         serial: u32,
         base: &[f32; COUNT],
         s: &SampleData,
+        track: &TrackMod,
         rate: f32,
     ) {
-        let p = |i: usize| locks.get(i, base[i]);
+        self.id = t.id;
+        self.age = serial;
+        self.vel = t.vel;
+        self.accent = t.accent;
+        self.pitch = from;
+        self.target = t.pitch as f32;
+        self.locks = locks;
+        self.amp.reset();
+        self.matrix.reset();
+        self.matrix.start();
+        self.route(base, track, rate);
+        let v = self.matrix.values(base, locks);
+        let p = |i: usize| v.get(i);
         let n = s.frames.len() as f64;
         let start = (p(START) as f64 * n).min(n - 2.0);
         let end = (p(END) as f64 * n).max(start + 2.0).min(n);
@@ -214,18 +238,10 @@ impl SampleVoice {
         let off = p(OFFSET) as f64 * (end - start - 2.0);
         self.pos = if self.reverse { end - 1.0 - off } else { start + off };
         self.gated = p(MODE) >= 0.5;
-        self.id = t.id;
-        self.age = serial;
-        self.vel = t.vel;
-        self.accent = t.accent;
-        self.pitch = from;
-        self.target = t.pitch as f32;
         self.glide_k = 1.0 - (-4.6 * CONTROL as f32 / (0.08 * rate)).exp();
         self.slide = 0.0;
         self.slide_left = if t.slide == 0 { 0.0 } else { t.len_samples.max(1.0) };
         self.slide_step = t.slide as f32 / t.len_samples.max(1.0);
-        self.locks = locks;
-        self.amp.reset();
         self.amp.trigger();
         self.flt = Default::default();
         self.ctl = 0;
@@ -235,9 +251,20 @@ impl SampleVoice {
         self.gain = self.gain_to;
     }
 
+    fn route(&mut self, base: &[f32; COUNT], track: &TrackMod, rate: f32) {
+        let note = NoteState {
+            vel: self.vel,
+            accent: self.accent,
+            pitch: self.target,
+            amp: self.amp.level(),
+            ..Default::default()
+        };
+        self.matrix.update(base, &self.locks, &note, track, CONTROL as f32, rate);
+    }
+
     fn control(&mut self, base: &[f32; COUNT], s: &SampleData, rate: f32) {
-        let k = self.locks;
-        let p = |i: usize| k.get(i, base[i]);
+        let v = self.matrix.values(base, self.locks);
+        let p = |i: usize| v.get(i);
         self.pitch += (self.target - self.pitch) * self.glide_k;
         if self.slide_left > 0.0 {
             let n = (CONTROL as f32).min(self.slide_left);
@@ -265,11 +292,13 @@ impl SampleVoice {
         to: usize,
         base: &[f32; COUNT],
         s: &SampleData,
+        track: &TrackMod,
         rate: f32,
     ) {
         let (start, end, ls, fade) = self.region;
         for i in from..to {
             if self.ctl == 0 {
+                self.route(base, track, rate);
                 self.control(base, s, rate);
                 self.ctl = CONTROL;
             }

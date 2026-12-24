@@ -6,12 +6,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Raise whenever any fixture changes, so results are never compared across versions.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 pub const INDEX: &str = "index.json";
 
 type Fixture = (&'static str, &'static str, fn() -> Project);
 
-pub const ALL: [Fixture; 3] = [
+pub const ALL: [Fixture; 4] = [
     (
         "reference",
         "Eight bars at 120 BPM: kick, clap, hat, bass, pad, sampled block and pluck; no master processing",
@@ -19,6 +19,7 @@ pub const ALL: [Fixture; 3] = [
     ),
     ("timing", "An impulse on every sixteenth for four bars at 120 BPM, for checking event times", timing),
     ("full-load", "Eight busy tracks with inserts, two sends and a master limiter, for real-time load", full_load),
+    ("digital", "Dense FM, wavetable and granular chords with modulation and a sidechain, for real-time load", digital),
 ];
 
 fn base(name: &str, about: &str) -> Project {
@@ -246,6 +247,59 @@ fn full_load() -> Project {
     let t = track(&mut p, "Percussion", Instrument::new(InstrumentKind::Drum), &perc);
     insert(&mut p, t, EffectKind::Distortion, &[("drive", 6.0), ("mix", 0.5)]);
     mix(&mut p, t, &[(m::VOLUME, -20.0), (m::SEND_A, 0.2)]);
+    play_bars(&mut p, 8);
+    p
+}
+
+/// Every voice of the three newer synths at work, with six routes each.
+fn digital() -> Project {
+    use pf_model::{fm as f, granular as g, modulation::source as from, strip as m, voice as v, wavetable as w};
+    let mut p = base("digital", ALL[3].1);
+    let beat = [0, 4, 8, 12].map(|s| (s, 1, 0));
+    let kick = track(&mut p, "Kick", Instrument::new(InstrumentKind::Drum), &beat);
+    mix(&mut p, kick, &[(m::VOLUME, -8.0)]);
+    let key = p.tracks[kick].id;
+    let op = |n: usize, k: usize| f::OPS + (n - 1) * f::STRIDE + k;
+    let routed = |mut i: Instrument, targets: [usize; 6]| {
+        let sources = [from::LFO, from::ENV, from::VELOCITY, from::RANDOM, from::KEY, from::MACRO1];
+        for (s, (a, b)) in sources.into_iter().zip(targets).enumerate() {
+            i.route(s, a, b, 0.1, s % 2 == 0);
+        }
+        i
+    };
+    let slow = [(v::A_RELEASE, 1.0), (v::CUTOFF, 6_000.0), (v::RESONANCE, 0.3)];
+    // Twelve notes under each other for twelve voices, eight for the grains.
+    let chord = |n: u32| -> Vec<_> { (0..n).map(|k| (0, 16, 40 + 3 * k as u8)).collect() };
+
+    let mut set = vec![(op(2, f::LEVEL), 0.5), (op(3, f::LEVEL), 0.4), (op(4, f::LEVEL), 0.4), (f::FEEDBACK, 0.5)];
+    set.extend(slow);
+    let i = patch(InstrumentKind::Fm, "Load operators", &set);
+    let i = routed(i, [f::INDEX, op(2, f::LEVEL), op(3, f::LEVEL), v::TUNE, v::CUTOFF, f::FEEDBACK]);
+    let t = track(&mut p, "FM", i, &chord(12));
+    insert(&mut p, t, EffectKind::Phaser, &[]);
+    insert(&mut p, t, EffectKind::Width, &[]);
+    mix(&mut p, t, &[(m::VOLUME, -16.0), (m::SEND_A, 0.3)]);
+
+    let mut set = vec![(w::UNISON, 5.0), (w::MIX, 0.5), (w::SUB, 0.3), (w::NOISE, 0.1)];
+    set.extend(slow);
+    let i = patch(InstrumentKind::Wavetable, "Load tables", &set);
+    let i = routed(i, [w::POS_A, w::POS_B, v::CUTOFF, v::TUNE, w::MIX, w::SPREAD]);
+    let t = track(&mut p, "Wavetable", i, &chord(12));
+    insert(&mut p, t, EffectKind::Flanger, &[]);
+    insert(&mut p, t, EffectKind::Sidechain, &[]);
+    p.tracks[t].effects[1].key = Some(key);
+    mix(&mut p, t, &[(m::VOLUME, -16.0), (m::SEND_A, 0.3)]);
+
+    let mut set = vec![(g::DENSITY, 200.0), (g::SIZE, 0.2), (g::JITTER, 1.0), (g::PITCH_SPREAD, 7.0)];
+    set.extend(slow);
+    let i = sampler(&mut p, "Grain source", drone(), &[]);
+    let i = Instrument { sample: i.sample, ..patch(InstrumentKind::Granular, "Load grains", &set) };
+    let i = routed(i, [g::POSITION, g::SIZE, v::CUTOFF, v::TUNE, g::PAN_SPREAD, g::JITTER]);
+    let t = track(&mut p, "Granular", i, &chord(8));
+    insert(&mut p, t, EffectKind::Crusher, &[]);
+    insert(&mut p, t, EffectKind::Sidechain, &[]);
+    p.tracks[t].effects[1].key = Some(key);
+    mix(&mut p, t, &[(m::VOLUME, -16.0), (m::SEND_B, 0.2)]);
     play_bars(&mut p, 8);
     p
 }

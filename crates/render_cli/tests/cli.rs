@@ -60,7 +60,7 @@ fn benchmark_reports_every_figure() {
         (&v["dropped_events"], &v["non_finite_resets"], &v["stuck_after_stop"]),
         (&0.into(), &0.into(), &0.into())
     );
-    assert_eq!((&v["config"]["seed"], &v["fixture"]["version"]), (&7.into(), &1.into()));
+    assert_eq!((&v["config"]["seed"], &v["fixture"]["version"]), (&7.into(), &2.into()));
     assert!(v["peak_voices"].as_u64().unwrap() >= 12);
     let c = |k: &str| v["callback"][k].as_f64().unwrap();
     assert!(

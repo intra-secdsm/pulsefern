@@ -84,17 +84,20 @@ fn letter_target(t: &Track, lane: u8, c: char) -> Option<Target> {
         ('X', _) => Some(Target::Strip(strip::SEND_A as u8)),
         ('Y', _) => Some(Target::Strip(strip::SEND_B as u8)),
         ('S', Sampler) => inst(sampler::OFFSET),
+        ('S', Granular) => inst(granular::POSITION),
         ('F', Drum) => inst(drum::TONE),
-        ('F', Sampler) => inst(sampler::CUTOFF),
-        ('F', _) => inst(synth::CUTOFF),
+        ('F', _) => kind.cutoff_param().and_then(inst),
         ('Q', Sampler) => inst(sampler::RESONANCE),
         ('Q', Bass | Poly) => inst(synth::RESONANCE),
+        ('Q', Fm | Wavetable | Granular) => inst(voice::RESONANCE),
         ('T', Drum) => inst(drum::DECAY),
         ('T', Sampler) => inst(sampler::DECAY),
-        ('T', _) => inst(synth::A_DECAY),
+        ('T', Bass | Poly) => inst(synth::A_DECAY),
+        ('T', _) => inst(voice::A_DECAY),
         ('K', Drum) => inst(drum::TUNE),
         ('K', Sampler) => inst(sampler::TUNE),
-        ('K', _) => inst(synth::TUNE),
+        ('K', Bass | Poly) => inst(synth::TUNE),
+        ('K', _) => inst(voice::TUNE),
         _ => None,
     }
 }
@@ -718,8 +721,10 @@ impl App {
                     match note {
                         Some(n) => {
                             let name = if drum {
-                                let l = &t.instrument.lanes[n.pitch as usize].name;
-                                let mut s: String = l.chars().filter(|c| c.is_alphanumeric()).take(3).collect();
+                                // Notes can outlive their lane when the kit is replaced by a smaller one.
+                                let l = t.instrument.lanes.get(n.pitch as usize).map_or("??", |l| &l.name);
+                                let mut s: String =
+                                    l.chars().filter(|c| c.is_alphanumeric() || *c == '?').take(3).collect();
                                 s.make_ascii_uppercase();
                                 s
                             } else {

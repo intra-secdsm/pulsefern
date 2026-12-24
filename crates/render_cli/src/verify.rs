@@ -244,7 +244,7 @@ const NOT_RUN: [(&str, &str); 11] = [
     ("T13", "device recovery: see live_recovery in pf-ui, which needs a sound card"),
     ("T14", "real-time stress: see live_soak in pf-ui and the benchmark command"),
     ("T15", "UI behaviour: see cargo test -p pf-ui"),
-    ("T16", "extended integrations: deferred"),
+    ("T16", "extensions: M5 engines, see cargo test -p pf-instruments --test digital; M6 to M8 are not built"),
 ];
 
 /// Run the checks, print a table, and return the report and overall success.

@@ -1,4 +1,4 @@
-use crate::{Block, QUANTUM, db};
+use crate::{Block, QUANTUM, Svf, SvfCoef, db};
 
 /// Stereo-linked feed-forward compressor.
 #[derive(Clone, Copy, Debug, Default)]
@@ -30,6 +30,40 @@ impl Compressor {
             l[i] *= g;
             r[i] *= g;
         }
+        if self.gr > -1e-6 {
+            self.gr = 0.0;
+        }
+    }
+    pub fn reduction_db(&self) -> f32 {
+        -self.gr
+    }
+}
+
+/// Compressor steered by another track: the louder the key, the lower the signal.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Sidechain {
+    gr: f32,
+    low: Svf,
+}
+
+impl Sidechain {
+    /// Parameters: threshold, ratio, attack, release, listen below, make-up.
+    /// Without a key the signal passes and any reduction dies away.
+    pub fn process(&mut self, l: &mut Block, r: &mut Block, key: Option<&Block>, p: &[f32], rate: f32) {
+        let slope = 1.0 / p[1].max(1.0) - 1.0;
+        let att = 1.0 - (-1.0 / (p[2] * rate)).exp();
+        let rel = 1.0 - (-1.0 / (p[3] * rate)).exp();
+        let k = SvfCoef::new(p[4], 1.414, rate);
+        for i in 0..QUANTUM {
+            let x = self.low.tick(key.map_or(0.0, |b| b[i]), &k).low;
+            let over = 20.0 * x.abs().max(1e-6).log10() - p[0];
+            let want = over.max(0.0) * slope;
+            self.gr += (want - self.gr) * if want < self.gr { att } else { rel };
+            let g = 10f32.powf((self.gr + p[5]) * 0.05);
+            l[i] *= g;
+            r[i] *= g;
+        }
+        self.low.settle();
         if self.gr > -1e-6 {
             self.gr = 0.0;
         }

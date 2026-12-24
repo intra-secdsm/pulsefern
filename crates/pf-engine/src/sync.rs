@@ -59,6 +59,16 @@ fn diff_values(out: &mut Vec<Command>, c: ChannelId, a: (&[f32], &[Effect]), b: 
     }
 }
 
+/// Tell sidechains where their tracks are, wherever that has changed.
+fn diff_keys(out: &mut Vec<Command>, c: ChannelId, a: (&Project, &[Effect]), b: (&Project, &[Effect])) {
+    for (s, (x, y)) in a.1.iter().zip(b.1).enumerate() {
+        let k = key_index(b.0, y);
+        if key_index(a.0, x) != k {
+            out.push(Command::Key(c, s as u8, k));
+        }
+    }
+}
+
 impl Syncer {
     pub fn new(remote: Remote, project: &Project, rate: u32) -> Self {
         Self { remote, last: project.clone(), rate }
@@ -114,7 +124,11 @@ impl Syncer {
                 .zip(&keep)
                 .map(|(t, k)| match k {
                     Some(i) => Slot::Keep(*i),
-                    None => Slot::New(Box::new(TrackRt::new(t, &assets, fr))),
+                    None => {
+                        let mut n = Box::new(TrackRt::new(t, &assets, fr));
+                        n.ch.set_keys(p, &t.effects);
+                        Slot::New(n)
+                    }
                 })
                 .collect();
             out.push(Command::Layout(Box::new(Layout {
@@ -130,6 +144,7 @@ impl Syncer {
             let c = ChannelId::Track(i as u16);
             if let Some(o) = k.map(|k| &old.tracks[k]) {
                 diff_values(&mut out, c, (&o.strip, &o.effects), (&t.strip, &t.effects));
+                diff_keys(&mut out, c, (old, &o.effects), (p, &t.effects));
                 let (a, b) = (&o.instrument, &t.instrument);
                 let n = if b.is_drum() { b.lanes.len() * DRUM_STRIDE as usize } else { b.params.len() };
                 for id in 0..n as u16 {
@@ -149,9 +164,11 @@ impl Syncer {
         for (id, (a, b)) in buses.chain([(ChannelId::Master, (&old.master, &p.master))]) {
             if same_fx(&a.effects, &b.effects) {
                 diff_values(&mut out, id, (&a.strip, &a.effects), (&b.strip, &b.effects));
+                diff_keys(&mut out, id, (old, &a.effects), (p, &b.effects));
             } else {
-                let master = id == ChannelId::Master;
-                out.push(Command::Bus(id, Box::new(Channel::new(&b.strip, &b.effects, fr, master))));
+                let mut n = Box::new(Channel::new(&b.strip, &b.effects, fr, id == ChannelId::Master));
+                n.set_keys(p, &b.effects);
+                out.push(Command::Bus(id, n));
             }
         }
         out

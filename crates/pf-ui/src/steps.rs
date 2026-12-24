@@ -560,7 +560,9 @@ impl App {
         if t.instrument.is_drum() {
             v.extend((0..drum::COUNT as u16).map(|p| Target::Inst(self.view.lane as u16 * DRUM_STRIDE + p)));
         } else {
-            v.extend((0..t.instrument.params.len() as u16).map(Target::Inst));
+            // What a route connects is a matter of the patch, not of the pattern.
+            let wiring = |i: &usize| crate::modulation::is_wiring(t.instrument.kind, *i);
+            v.extend((0..t.instrument.params.len()).filter(|i| !wiring(i)).map(|i| Target::Inst(i as u16)));
         }
         v.extend((0..STRIP.len() as u8).map(Target::Strip));
         for (s, e) in t.effects.iter().enumerate() {
@@ -577,11 +579,8 @@ impl App {
     fn auto_target(&self) -> Option<Target> {
         let t = self.track()?;
         let first = self.pattern().and_then(|p| p.automation.first()).map(|a| a.target);
-        let default = match t.instrument.kind {
-            InstrumentKind::Drum => Target::Strip(strip::VOLUME as u8),
-            InstrumentKind::Sampler => Target::Inst(sampler::CUTOFF as u16),
-            _ => Target::Inst(synth::CUTOFF as u16),
-        };
+        let cutoff = t.instrument.kind.cutoff_param();
+        let default = cutoff.map_or(Target::Strip(strip::VOLUME as u8), |i| Target::Inst(i as u16));
         self.view.auto.filter(|a| a.0 == t.id && t.spec(a.1).is_some()).map(|a| a.1).or(first).or(Some(default))
     }
     fn auto_choice(&mut self, ui: &mut Ui) {

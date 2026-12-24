@@ -19,11 +19,14 @@ content is covered by the same licence as the code (MIT OR Apache-2.0).
 | Bass presets | 29 | `src/presets.rs` |
 | Poly presets | 41 | `src/presets.rs` |
 | Sampler presets | 10 | `src/presets.rs` |
-| Samples | 7, three of them two-bar drum breaks | `src/samples.rs` |
+| FM presets | 21 | `src/digital.rs` |
+| Wavetable presets | 19 | `src/digital.rs` |
+| Granular presets | 10 | `src/digital.rs` |
+| Samples | 10, three of them two-bar drum breaks | `src/samples.rs` |
 | Starters | 20 genres and the demo, 101 scenes | `src/starters/` |
 
 Every kit keeps the lane order of the default kit, so patterns survive a kit
-change. A sampler preset names the sample it plays; `Preset::install` builds the
+change. A sampler or granular preset names the sample it plays; `Preset::install` builds the
 instrument and adds that sample to a project.
 
 ## Starters
@@ -50,7 +53,7 @@ instrument and adds that sample to a project.
 | Downtempo | Balcony Weather | 100 | G major | Chords walk down with the bass; the snare sits a little late. |
 | Trip-hop | Ashtray Constellations | 90 | C minor | A dusty break, upright-style bass and a G7♭9 pulling home. |
 | Hardcore techno | Redline Choir | 180 | E minor | Distorted kick and off-beat bass; the anthem waits for the break. |
-| Demo | Fernlight | 122 | E minor | Every instrument type; the first scene is the full groove. |
+| Demo | Fernlight | 122 | E minor | Drums, mono, poly and sampler; the first scene is the full groove. |
 
 ## Notation
 
@@ -122,7 +125,7 @@ Mistakes do not panic. They are collected while building, and
 ## Levels
 
 Content is balanced by measurement, using loudness after ITU-R BS.1770. Kits are
-aimed at −17, basses and sampler presets at −18 and poly presets at −20. Kits
+aimed at −17, basses and sampler presets at −18 and the other presets at −20. Kits
 and basses use the mean of that loudness and plain RMS, because the standard
 weighting mostly ignores sub-bass. Kits with sharp peaks sit up to 2 dB lower to
 leave headroom, and the preset Vinyl Bed is quiet on purpose. Starters range
@@ -140,7 +143,7 @@ its break; adjust the sampler's Tune by hand.
 Three examples help when editing:
 
 ```sh
-cargo run --release -p pf-content --example levels
+cargo run --release -p pf-content --example levels               # or: -- presets
 cargo run --release -p pf-content --example crowding            # or: -- "Jungle"
 cargo run --release -p pf-content --example render_starters -- <dir>
 ```

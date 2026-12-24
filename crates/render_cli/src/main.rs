@@ -25,7 +25,7 @@ Usage: render_cli <command> [options]
          [--sample-rate 48000] [--seed N] [--bits 24|16] [--tail 2] [--trace <csv>]
       Render the song, or eight bars of the first scene when there is no song.
 
-  benchmark --fixture <reference|timing|full-load|file> --json <file>
+  benchmark --fixture <reference|timing|full-load|digital|file> --json <file>
          [--sample-rate 48000] [--block-size 128] [--seed N] [--runs 5] [--seconds S]
       Time the engine's callback. --seconds loops the fixture to a set length.
 

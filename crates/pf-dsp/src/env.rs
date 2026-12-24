@@ -19,6 +19,8 @@ pub struct Adsr {
     d: f32,
     s: f32,
     r: f32,
+    /// Times and rate the coefficients were made for.
+    made: [f32; 4],
 }
 
 fn coef(seconds: f32, rate: f32) -> f32 {
@@ -27,10 +29,15 @@ fn coef(seconds: f32, rate: f32) -> f32 {
 
 impl Adsr {
     pub fn set(&mut self, a: f32, d: f32, s: f32, r: f32, rate: f32) {
-        self.a = 1.0 / (a * rate).max(1.0);
-        self.d = coef(d, rate);
         self.s = s;
-        self.r = coef(r, rate);
+        // Called at control rate, mostly with nothing changed.
+        let made = [a, d, r, rate];
+        if self.made != made {
+            self.made = made;
+            self.a = 1.0 / (a * rate).max(1.0);
+            self.d = coef(d, rate);
+            self.r = coef(r, rate);
+        }
     }
     /// Start from the current level, so retriggering does not click.
     pub fn trigger(&mut self) {

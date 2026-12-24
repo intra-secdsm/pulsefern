@@ -51,7 +51,7 @@ A note's length is not a command: put the cursor where it should end and press `
 | Vxx | Slide down by semitones until the note ends | 01 to 18 |
 | Gxx | Glide from the previous note | 01 on, 00 off |
 | Axx | Accent | 01 on, 00 off |
-| Sxx | Sample start offset (sampler tracks) | 00 to FF |
+| Sxx | Sample start offset (sampler tracks), position (granular tracks) | 00 to FF |
 | Fxx | Filter cutoff, or tone on drums | 00 to FF |
 | Qxx | Filter resonance | 00 to FF |
 | Txx | Decay time | 00 to FF |

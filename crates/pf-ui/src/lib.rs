@@ -8,6 +8,7 @@ mod editor;
 mod export;
 mod generate;
 mod mixer;
+mod modulation;
 mod prefs;
 mod roll;
 mod settings;

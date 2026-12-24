@@ -32,7 +32,10 @@ type Step = fn(Value) -> Result<Value, String>;
 const OLDEST: u32 = 1;
 /// `STEPS[i]` upgrades schema `OLDEST + i`. The length makes the build fail
 /// until a new schema version comes with its migration.
-const STEPS: [Step; (SCHEMA_VERSION - OLDEST) as usize] = [];
+const STEPS: [Step; (SCHEMA_VERSION - OLDEST) as usize] = [
+    // 2 adds instruments, effects, modulation and sidechains; what was there is unchanged.
+    Ok,
+];
 
 /// Open a project package, or a bare manifest with an `assets` folder beside it.
 pub fn load(path: &Path) -> Result<Loaded, ProjectError> {
@@ -352,11 +355,26 @@ mod tests {
             v.as_object_mut().unwrap().remove(k);
         }
         let old = serde_json::to_vec(&v).unwrap();
+        p.schema = 1;
         assert_eq!(parse_with(&old, 0, &[from_zero]).unwrap(), p);
         assert!(matches!(parse_manifest(&old), Err(ProjectError::Damaged(_))), "no such version in real files");
         v.as_object_mut().unwrap().remove("bpm");
         let e = parse_with(&serde_json::to_vec(&v).unwrap(), 0, &[from_zero]).unwrap_err();
         assert!(e.to_string().contains("no tempo"));
+    }
+
+    /// The full-load fixture as version 1 of the format stored it.
+    #[test]
+    fn version_1_projects_open_unchanged() {
+        let old = include_bytes!("../tests/projects/version-1.json");
+        let new = parse_manifest(old).unwrap();
+        assert_eq!(new.schema, SCHEMA_VERSION);
+        new.validate().unwrap();
+        // Written back, it differs only in the version number.
+        let mut a: Value = serde_json::from_slice(old).unwrap();
+        a["schema"] = SCHEMA_VERSION.into();
+        let b: Value = serde_json::from_slice(&serde_json::to_vec(&new).unwrap()).unwrap();
+        assert!(a == b);
     }
 
     #[test]

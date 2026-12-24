@@ -17,6 +17,9 @@ fn library_is_complete() {
         (InstrumentKind::Bass, 24),
         (InstrumentKind::Poly, 32),
         (InstrumentKind::Sampler, 4),
+        (InstrumentKind::Fm, 20),
+        (InstrumentKind::Wavetable, 18),
+        (InstrumentKind::Granular, 10),
     ];
     for (kind, n) in least {
         let p = presets(kind);
@@ -43,11 +46,7 @@ fn builds_are_valid_instruments() {
             assert_eq!(lanes(&i), standard, "{} changes the lanes", p.name);
         }
         // Levels should leave the user room in both directions.
-        let level = match p.kind {
-            InstrumentKind::Drum => i.lanes[0].params[drum::LEVEL],
-            InstrumentKind::Sampler => i.params[sampler::GAIN],
-            _ => i.params[synth::LEVEL],
-        };
+        let level = i.param(p.kind.level_param() as u16).unwrap();
         assert!((-24.0..=6.0).contains(&level), "{} level {level}", p.name);
         let mut project = Project::empty();
         assert_eq!(p.install(&mut project).sample.is_some(), p.sample.is_some());
@@ -70,11 +69,11 @@ fn presets_are_audible_matched_distinct_and_end() {
         let (target, slack) = match p.kind {
             _ if p.name == "Vinyl Bed" => (-30.0, 1.5),
             InstrumentKind::Drum => (-17.0, 2.0),
-            InstrumentKind::Bass => (-18.0, 1.5),
-            InstrumentKind::Poly => (-20.0, 1.5),
+            _ if is_bass(p) => (-18.0, 1.5),
             InstrumentKind::Sampler => (-18.0, 1.5),
+            _ => (-20.0, 1.5),
         };
-        let level = audition_level(p.kind, music);
+        let level = audition_level(p, music);
         if (level - target).abs() > slack {
             fail(format!("loudness {level:.1}, expected {target}"));
         }

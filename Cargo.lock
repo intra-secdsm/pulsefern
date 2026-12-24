@@ -2978,6 +2978,7 @@ dependencies = [
  "pf-content",
  "pf-engine",
  "pf-gen",
+ "pf-instruments",
  "pf-model",
  "pf-project",
  "pf-rtcheck",

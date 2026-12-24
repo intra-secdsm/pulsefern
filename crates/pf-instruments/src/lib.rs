@@ -1,12 +1,20 @@
 //! Real-time instruments. Construction allocates and belongs off the audio
 //! thread; every other method is allocation-free and bounded.
 mod drums;
+mod fm;
+mod granular;
+mod keys;
+mod matrix;
 mod sampler;
 mod synth;
+mod wavetable;
 
 pub use drums::DrumMachine;
+pub use fm::FmSynth;
+pub use granular::GrainSynth;
 pub use sampler::Sampler;
 pub use synth::Synth;
+pub use wavetable::{Library, WaveSynth};
 
 use pf_dsp::{Block, Ctx};
 use pf_model::*;
@@ -84,6 +92,23 @@ pub enum Voice {
     Drums(Box<DrumMachine>),
     Synth(Box<Synth>),
     Sampler(Box<Sampler>),
+    Fm(Box<FmSynth>),
+    Wavetable(Box<WaveSynth>),
+    Granular(Box<GrainSynth>),
+}
+
+/// Run the same call on whichever melodic instrument this is.
+macro_rules! each {
+    ($voice:expr, $drums:pat => $drum:expr, $v:ident => $body:expr) => {
+        match $voice {
+            $drums => $drum,
+            Voice::Synth($v) => $body,
+            Voice::Sampler($v) => $body,
+            Voice::Fm($v) => $body,
+            Voice::Wavetable($v) => $body,
+            Voice::Granular($v) => $body,
+        }
+    };
 }
 
 /// Looks up decoded audio while an instrument is being built.
@@ -96,78 +121,45 @@ impl Voice {
             InstrumentKind::Bass => Voice::Synth(Box::new(Synth::new(i, true, rate))),
             InstrumentKind::Poly => Voice::Synth(Box::new(Synth::new(i, false, rate))),
             InstrumentKind::Sampler => Voice::Sampler(Box::new(Sampler::new(i, i.sample.and_then(assets), rate))),
+            InstrumentKind::Fm => Voice::Fm(Box::new(FmSynth::new(i, rate))),
+            InstrumentKind::Wavetable => Voice::Wavetable(Box::new(WaveSynth::new(i, rate))),
+            InstrumentKind::Granular => Voice::Granular(Box::new(GrainSynth::new(i, i.sample.and_then(assets), rate))),
         }
     }
     pub fn note_on(&mut self, t: &Trigger) {
-        match self {
-            Voice::Drums(v) => v.note_on(t),
-            Voice::Synth(v) => v.note_on(t),
-            Voice::Sampler(v) => v.note_on(t),
-        }
+        each!(self, Voice::Drums(v) => v.note_on(t), v => v.note_on(t))
     }
     pub fn note_off(&mut self, id: u32) {
-        match self {
-            // Drum sounds are one-shots with their own decay.
-            Voice::Drums(_) => {}
-            Voice::Synth(v) => v.note_off(id),
-            Voice::Sampler(v) => v.note_off(id),
-        }
+        // Drum sounds are one-shots with their own decay.
+        each!(self, Voice::Drums(_) => {}, v => v.note_off(id))
     }
     /// `v` must already be sanitised against the parameter table.
     pub fn set_param(&mut self, id: u16, v: f32) {
-        match self {
-            Voice::Drums(d) => d.set_param(id, v),
-            Voice::Synth(s) => s.set_param(id, v),
-            Voice::Sampler(s) => s.set_param(id, v),
-        }
+        each!(self, Voice::Drums(d) => d.set_param(id, v), s => s.set_param(id, v))
     }
     /// Release every note, letting envelopes finish.
     pub fn release_all(&mut self) {
-        match self {
-            Voice::Drums(_) => {}
-            Voice::Synth(v) => v.release_all(),
-            Voice::Sampler(v) => v.release_all(),
-        }
+        each!(self, Voice::Drums(_) => {}, v => v.release_all())
     }
     /// Silence everything within a few milliseconds.
     pub fn kill(&mut self) {
-        match self {
-            Voice::Drums(v) => v.kill(),
-            Voice::Synth(v) => v.kill(),
-            Voice::Sampler(v) => v.kill(),
-        }
+        each!(self, Voice::Drums(v) => v.kill(), v => v.kill())
     }
     /// Stop at once, without even the short anti-click fade. The caller is
     /// expected to smooth the final output itself.
     pub fn silence(&mut self) {
         self.kill();
-        match self {
-            Voice::Drums(v) => v.tail = Tail::default(),
-            Voice::Synth(v) => v.tail = Tail::default(),
-            Voice::Sampler(v) => v.tail = Tail::default(),
-        }
+        each!(self, Voice::Drums(v) => v.tail = Tail::default(), v => v.tail = Tail::default())
     }
     pub fn active(&self) -> usize {
-        match self {
-            Voice::Drums(v) => v.active(),
-            Voice::Synth(v) => v.active(),
-            Voice::Sampler(v) => v.active(),
-        }
+        each!(self, Voice::Drums(v) => v.active(), v => v.active())
     }
     /// Advance smoothed parameters; call once per block before rendering.
     pub fn begin(&mut self) {
-        match self {
-            Voice::Drums(_) => {}
-            Voice::Synth(v) => v.begin(),
-            Voice::Sampler(v) => v.begin(),
-        }
+        each!(self, Voice::Drums(_) => {}, v => v.begin())
     }
     /// Add frames `from..to` of the current block.
     pub fn render(&mut self, l: &mut Block, r: &mut Block, from: usize, to: usize, c: &Ctx) {
-        match self {
-            Voice::Drums(v) => v.render(l, r, from, to),
-            Voice::Synth(v) => v.render(l, r, from, to, c),
-            Voice::Sampler(v) => v.render(l, r, from, to),
-        }
+        each!(self, Voice::Drums(v) => v.render(l, r, from, to), v => v.render(l, r, from, to, c))
     }
 }

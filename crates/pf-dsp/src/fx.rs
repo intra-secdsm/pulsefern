@@ -55,12 +55,19 @@ enum Unit {
     Reverb(Box<Reverb>),
     Compressor(Compressor),
     Limiter(Box<Limiter>),
+    Phaser(Phaser),
+    Flanger(Flanger),
+    Crusher(Crusher),
+    Width(Width),
+    Sidechain(Sidechain),
 }
 
 /// An insert effect with smoothed parameters, wet/dry mix and click-free bypass.
 #[derive(Clone, Debug)]
 pub struct FxUnit {
     pub kind: EffectKind,
+    /// Index of the track a sidechain listens to.
+    pub key: Option<u16>,
     unit: Unit,
     params: [Smooth; MAX_FX_PARAMS],
     wet: Smooth,
@@ -79,12 +86,17 @@ impl FxUnit {
             EffectKind::Reverb => Unit::Reverb(Box::new(Reverb::new(rate))),
             EffectKind::Compressor => Unit::Compressor(Compressor::default()),
             EffectKind::Limiter => Unit::Limiter(Box::default()),
+            EffectKind::Phaser => Unit::Phaser(Phaser::default()),
+            EffectKind::Flanger => Unit::Flanger(Flanger::new(rate)),
+            EffectKind::Crusher => Unit::Crusher(Crusher::default()),
+            EffectKind::Width => Unit::Width(Width::default()),
+            EffectKind::Sidechain => Unit::Sidechain(Sidechain::default()),
         };
         let mut s = [Smooth::default(); MAX_FX_PARAMS];
         for (s, v) in s.iter_mut().zip(params) {
             s.snap(*v);
         }
-        Self { kind, unit, params: s, wet: Smooth::new(if bypass { 0.0 } else { 1.0 }), rate }
+        Self { kind, key: None, unit, params: s, wet: Smooth::new(if bypass { 0.0 } else { 1.0 }), rate }
     }
 
     pub fn set_param(&mut self, i: usize, v: f32) {
@@ -101,6 +113,7 @@ impl FxUnit {
         match &self.unit {
             Unit::Compressor(c) => c.reduction_db(),
             Unit::Limiter(l) => l.reduction_db(),
+            Unit::Sidechain(s) => s.reduction_db(),
             _ => 0.0,
         }
     }
@@ -115,6 +128,11 @@ impl FxUnit {
             Unit::Reverb(r) => r.clear(),
             Unit::Compressor(c) => *c = Compressor::default(),
             Unit::Limiter(l) => **l = Limiter::default(),
+            Unit::Phaser(u) => *u = Phaser::default(),
+            Unit::Flanger(u) => u.clear(),
+            Unit::Crusher(u) => *u = Crusher::default(),
+            Unit::Width(u) => *u = Width::default(),
+            Unit::Sidechain(u) => *u = Sidechain::default(),
         }
     }
 
@@ -122,6 +140,10 @@ impl FxUnit {
     /// clicks nor replays stale audio; its output is then exactly the input.
     /// The limiter's look-ahead latency therefore disappears while it is bypassed.
     pub fn process(&mut self, l: &mut Block, r: &mut Block, c: &Ctx) {
+        self.process_keyed(l, r, None, c);
+    }
+    /// The same with the signal a sidechain listens to.
+    pub fn process_keyed(&mut self, l: &mut Block, r: &mut Block, key: Option<&Block>, c: &Ctx) {
         let (dl, dr) = (*l, *r);
         let mut p = [0.0; MAX_FX_PARAMS];
         let n = self.kind.specs().len();
@@ -159,6 +181,11 @@ impl FxUnit {
             Unit::Reverb(v) => v.process(l, r, &p, self.rate),
             Unit::Compressor(u) => u.process(l, r, &p, self.rate),
             Unit::Limiter(u) => u.process(l, r, &p, self.rate),
+            Unit::Phaser(u) => u.process(l, r, &p, self.rate),
+            Unit::Flanger(u) => u.process(l, r, &p, self.rate),
+            Unit::Crusher(u) => u.process(l, r, &p, self.rate),
+            Unit::Width(u) => u.process(l, r, &p, self.rate),
+            Unit::Sidechain(u) => u.process(l, r, key, &p, self.rate),
         }
         if has_mix && (mix.0 != 1.0 || mix.1 != 0.0) {
             blend(&dl, l, mix);

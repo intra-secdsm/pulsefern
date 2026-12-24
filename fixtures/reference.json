@@ -1,7 +1,7 @@
 {
-  "schema": 1,
+  "schema": 2,
   "name": "Fixture: reference",
-  "notes": "Eight bars at 120 BPM: kick, clap, hat, bass, pad, sampled block and pluck; no master processing (fixture version 1)",
+  "notes": "Eight bars at 120 BPM: kick, clap, hat, bass, pad, sampled block and pluck; no master processing (fixture version 2)",
   "genre": "",
   "tempo": 120000,
   "sig": {

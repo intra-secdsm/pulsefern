@@ -5,6 +5,15 @@ use pf_sequencer::{Event, EventKind, PlayPattern};
 
 const MAX_HELD_LOCKS: usize = 64;
 
+/// What each track played in the previous block, for sidechains. Reading one
+/// block (32 frames) late makes the result independent of the track order.
+pub type Keys = [Block; MAX_TRACKS];
+
+/// Position of the track an effect listens to.
+pub fn key_index(p: &Project, e: &Effect) -> Option<u16> {
+    e.key.and_then(|k| p.tracks.iter().position(|t| t.id == k)).map(|i| i as u16)
+}
+
 /// Meter ballistics: instant attack, about 20 dB per second fall.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Peak {
@@ -45,6 +54,12 @@ impl Channel {
             fader_first,
         }
     }
+    /// Point the sidechains of `fx` at their tracks.
+    pub fn set_keys(&mut self, p: &Project, fx: &[Effect]) {
+        for (u, e) in self.fx.iter_mut().zip(fx) {
+            u.key = key_index(p, e);
+        }
+    }
     pub fn set_gate(&mut self, open: bool) {
         self.gate.target = if open { 1.0 } else { 0.0 };
     }
@@ -63,9 +78,10 @@ impl Channel {
             Target::Inst(_) => {}
         }
     }
-    fn effects(&mut self, l: &mut Block, r: &mut Block, c: &Ctx) {
+    fn effects(&mut self, l: &mut Block, r: &mut Block, keys: &Keys, c: &Ctx) {
         for f in &mut self.fx {
-            f.process(l, r, c);
+            let key = f.key.and_then(|k| keys.get(k as usize));
+            f.process_keyed(l, r, key, c);
         }
     }
     fn fader(&mut self, l: &mut Block, r: &mut Block) {
@@ -99,12 +115,20 @@ impl Channel {
         self.fx.iter_mut().for_each(FxUnit::rescue);
     }
     /// Returns false if the channel produced a non-finite value and was reset.
-    pub fn process(&mut self, l: &mut Block, r: &mut Block, c: &Ctx) -> bool {
+    /// `key` receives the signal before the fader, which is what sidechains hear:
+    /// a track can be muted and still duck others.
+    pub fn process(&mut self, l: &mut Block, r: &mut Block, keys: &Keys, key: Option<&mut Block>, c: &Ctx) -> bool {
         if self.fader_first {
             self.fader(l, r);
-            self.effects(l, r, c);
+            self.effects(l, r, keys, c);
         } else {
-            self.effects(l, r, c);
+            self.effects(l, r, keys, c);
+            if let Some(k) = key {
+                for (k, (l, r)) in k.iter_mut().zip(l.iter().zip(r.iter())) {
+                    let x = (l + r) * 0.5;
+                    *k = if x.is_finite() { x } else { 0.0 };
+                }
+            }
             self.fader(l, r);
         }
         let sum: f32 = l.iter().chain(r.iter()).map(|x| x.abs()).sum();
@@ -250,7 +274,17 @@ impl TrackRt {
     }
 
     /// Render one block, splitting it at each of this track's events.
-    pub fn render(&mut self, l: &mut Block, r: &mut Block, index: u16, events: &[Event], c: &Ctx) -> bool {
+    #[allow(clippy::too_many_arguments)]
+    pub fn render(
+        &mut self,
+        l: &mut Block,
+        r: &mut Block,
+        index: u16,
+        events: &[Event],
+        keys: &Keys,
+        key: Option<&mut Block>,
+        c: &Ctx,
+    ) -> bool {
         l.fill(0.0);
         r.fill(0.0);
         self.voice.begin();
@@ -279,7 +313,7 @@ impl TrackRt {
         if at < QUANTUM {
             self.voice.render(l, r, at, QUANTUM, c);
         }
-        let ok = self.ch.process(l, r, c);
+        let ok = self.ch.process(l, r, keys, key, c);
         if !ok {
             self.voice.kill();
         }

@@ -1,4 +1,4 @@
-use crate::{Channel, Telemetry, TrackRt};
+use crate::{Channel, Keys, Telemetry, TrackRt};
 use pf_dsp::*;
 use pf_instruments::Trigger;
 use pf_model::*;
@@ -55,6 +55,8 @@ pub enum Command {
     Bus(ChannelId, Box<Channel>),
     Param(ChannelId, Target, f32),
     Bypass(ChannelId, u8, bool),
+    /// Choose the track the sidechain in a slot listens to.
+    Key(ChannelId, u8, Option<u16>),
     /// Open or close a track after mute and solo have been resolved.
     Gate(u16, bool),
     NoteOn {
@@ -87,6 +89,8 @@ pub struct Engine {
     master: Box<Channel>,
     preview: Option<Box<TrackRt>>,
     events: Vec<Event>,
+    /// Track signals of the previous block, and those being collected.
+    keys: Box<[Keys; 2]>,
     commands: Consumer<Command>,
     garbage: Producer<Garbage>,
     pub telemetry: Arc<Telemetry>,
@@ -116,11 +120,16 @@ impl Engine {
         let telemetry = Arc::new(Telemetry::default());
         let fr = rate as f32;
         let assets = |id| p.asset(id).and_then(|a| a.data.clone());
-        let bus = |b: &Bus, m| Box::new(Channel::new(&b.strip, &b.effects, fr, m));
+        let bus = |b: &Bus, m| {
+            let mut c = Box::new(Channel::new(&b.strip, &b.effects, fr, m));
+            c.set_keys(p, &b.effects);
+            c
+        };
         let mut tracks: Vec<_> = p.tracks.iter().map(|t| Some(Box::new(TrackRt::new(t, &assets, fr)))).collect();
         for (i, t) in tracks.iter_mut().enumerate() {
             if let Some(t) = t {
                 t.ch.set_gate(audible(p, i));
+                t.ch.set_keys(p, &p.tracks[i].effects);
             }
         }
         let e = Self {
@@ -132,6 +141,7 @@ impl Engine {
             master: bus(&p.master, true),
             preview: None,
             events: Vec::with_capacity(MAX_EVENTS),
+            keys: Box::new([[[0.0; QUANTUM]; MAX_TRACKS]; 2]),
             commands: crx,
             garbage: gtx,
             telemetry: telemetry.clone(),
@@ -235,6 +245,7 @@ impl Engine {
                     };
                 }
                 std::mem::swap(&mut self.tracks, &mut l.tracks);
+                self.keys[0] = [[0.0; QUANTUM]; MAX_TRACKS];
                 std::mem::swap(&mut self.song, &mut l.song);
                 self.seq.remap_tracks(&l.map);
                 self.seq.song_changed(&self.song);
@@ -263,6 +274,11 @@ impl Engine {
             Command::Bypass(c, slot, b) => {
                 if let Some(f) = self.channel(c).and_then(|c| c.fx.get_mut(slot as usize)) {
                     f.set_bypass(b);
+                }
+            }
+            Command::Key(c, slot, k) => {
+                if let Some(f) = self.channel(c).and_then(|c| c.fx.get_mut(slot as usize)) {
+                    f.key = k;
                 }
             }
             Command::Gate(i, open) => {
@@ -344,10 +360,11 @@ impl Engine {
         let mut voices = 0;
         let mut faults = 0;
         let tm = &self.telemetry;
+        let [heard, next] = &mut *self.keys;
         let main = self.tracks.iter_mut().enumerate().map(|(i, t)| (i as u16, t));
         for (i, t) in main.chain([(PREVIEW, &mut self.preview)]) {
             let Some(t) = t else { continue };
-            faults += u64::from(!t.render(&mut l, &mut r, i, &self.events, &c));
+            faults += u64::from(!t.render(&mut l, &mut r, i, &self.events, heard, next.get_mut(i as usize), &c));
             voices += t.voice.active();
             for (bus, (mut g, inc)) in sends.iter_mut().zip(t.ch.sends()) {
                 if g != 0.0 || inc != 0.0 {
@@ -369,7 +386,7 @@ impl Engine {
         }
         // Returns feed only the master, so no feedback loop can be patched.
         for (i, (bus, [bl, br])) in self.returns.iter_mut().zip(&mut sends).enumerate() {
-            faults += u64::from(!bus.process(bl, br, &c));
+            faults += u64::from(!bus.process(bl, br, heard, None, &c));
             for k in 0..QUANTUM {
                 ml[k] += bl[k];
                 mr[k] += br[k];
@@ -378,7 +395,9 @@ impl Engine {
             tm.returns[i].r.set(bus.peak.r);
         }
         self.metronome(&mut ml, &mut mr);
-        faults += u64::from(!self.master.process(&mut ml, &mut mr, &c));
+        faults += u64::from(!self.master.process(&mut ml, &mut mr, &self.keys[0], None, &c));
+        self.keys.swap(0, 1);
+        self.keys[1] = [[0.0; QUANTUM]; MAX_TRACKS];
         self.block = [ml, mr];
 
         let tm = &self.telemetry;

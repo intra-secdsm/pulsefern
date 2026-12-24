@@ -13,7 +13,7 @@ const MAX_LIBRARY_FILE: u64 = 8 << 20;
 const MAX_LISTED: usize = 10_000;
 const PRESET: &str = "pulsefern-preset";
 const PATTERN: &str = "pulsefern-pattern";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 /// Where the program keeps the user's files. `PULSEFERN_DATA_DIR` overrides
 /// the platform's usual place.
@@ -101,6 +101,9 @@ fn kind_folder(k: InstrumentKind) -> &'static str {
         InstrumentKind::Bass => "bass",
         InstrumentKind::Poly => "poly",
         InstrumentKind::Sampler => "sampler",
+        InstrumentKind::Fm => "fm",
+        InstrumentKind::Wavetable => "wavetable",
+        InstrumentKind::Granular => "granular",
     }
 }
 

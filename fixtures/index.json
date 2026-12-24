@@ -1,20 +1,25 @@
 {
-  "fixture_version": 1,
+  "fixture_version": 2,
   "fixtures": {
+    "digital": {
+      "description": "Dense FM, wavetable and granular chords with modulation and a sidechain, for real-time load",
+      "file": "digital.json",
+      "sha256": "d38ec565058ebbf8b39356323ccdcfabbc4ac546c418a0dd137c7520f068a1a4"
+    },
     "full-load": {
       "description": "Eight busy tracks with inserts, two sends and a master limiter, for real-time load",
       "file": "full-load.json",
-      "sha256": "dc466452901cfc1d5455a1bc3551c11ecb9c1e62dd27f88035d3f1f88ce47ef1"
+      "sha256": "7ed826351739540843d38a3a229ebeb3c43c26eed3ab4be10ea7eba41511e58d"
     },
     "reference": {
       "description": "Eight bars at 120 BPM: kick, clap, hat, bass, pad, sampled block and pluck; no master processing",
       "file": "reference.json",
-      "sha256": "40da6e263005e7b6b884645777c2132456ba0c452a2d24d6442678df96f70772"
+      "sha256": "278a04d50f7aee6b18171f7daf48ef8b4fe3fd31a24f3265a62ce6e85d0703e3"
     },
     "timing": {
       "description": "An impulse on every sixteenth for four bars at 120 BPM, for checking event times",
       "file": "timing.json",
-      "sha256": "891ba2d21040b8c7465bb3ed37cc23100611a5f7c933f2ab2d886b654ccbd6ad"
+      "sha256": "f11cda22079d62547f044e79b0cda81d7ca3640d676c28f663879e4ba4337f6b"
     }
   }
 }

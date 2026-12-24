@@ -127,6 +127,11 @@ pub fn medley(p: &Project) -> Project {
     p
 }
 
+/// Meant for the low register, whichever instrument makes it.
+pub fn is_bass(p: &pf_content::Preset) -> bool {
+    p.kind == InstrumentKind::Bass || p.category == "Bass"
+}
+
 /// What a preset is auditioned with: a beat for kits, a phrase in the natural
 /// range for everything else. The master is left empty.
 pub fn audition(preset: &pf_content::Preset) -> Project {
@@ -141,6 +146,11 @@ pub fn audition(preset: &pf_content::Preset) -> Project {
         p.add_note(t, pat, Note::new(step * STEP, len * STEP, pitch));
     };
     match preset.kind {
+        _ if is_bass(preset) => {
+            for (s, len, k) in [(0, 3, 33), (4, 2, 33), (6, 2, 45), (8, 6, 36), (16, 8, 31), (24, 1, 43), (26, 4, 40)] {
+                note(s, len, k);
+            }
+        }
         InstrumentKind::Drum => {
             for s in 0..32 {
                 if s % 4 == 0 {
@@ -152,21 +162,16 @@ pub fn audition(preset: &pf_content::Preset) -> Project {
                 note(s, 1, if s % 4 == 2 { 4 } else { 3 });
             }
         }
-        InstrumentKind::Bass => {
-            for (s, len, k) in [(0, 3, 33), (4, 2, 33), (6, 2, 45), (8, 6, 36), (16, 8, 31), (24, 1, 43), (26, 4, 40)] {
+        InstrumentKind::Sampler => {
+            for (s, len, k) in [(0, 8, 60), (8, 4, 60), (12, 4, 63), (16, 14, 60)] {
                 note(s, len, k);
             }
         }
-        InstrumentKind::Poly => {
+        _ => {
             for (s, len, chord) in
                 [(0, 6, [57, 60, 64]), (8, 2, [57, 62, 65]), (12, 2, [57, 62, 65]), (16, 12, [55, 60, 64])]
             {
                 chord.into_iter().for_each(|k| note(s, len, k));
-            }
-        }
-        InstrumentKind::Sampler => {
-            for (s, len, k) in [(0, 8, 60), (8, 4, 60), (12, 4, 63), (16, 14, 60)] {
-                note(s, len, k);
             }
         }
     }
@@ -176,11 +181,8 @@ pub fn audition(preset: &pf_content::Preset) -> Project {
 /// Audition loudness. Kits and basses are judged halfway between a flat and a
 /// K-weighted level: the first alone makes subs inaudible next to saws, the
 /// second alone makes them overload everything.
-pub fn audition_level(kind: InstrumentKind, f: &[[f32; 2]]) -> f64 {
-    match kind {
-        InstrumentKind::Drum | InstrumentKind::Bass => (loudness(f) + rms_db(f)) / 2.0,
-        _ => loudness(f),
-    }
+pub fn audition_level(p: &pf_content::Preset, f: &[[f32; 2]]) -> f64 {
+    if p.kind == InstrumentKind::Drum || is_bass(p) { (loudness(f) + rms_db(f)) / 2.0 } else { loudness(f) }
 }
 
 /// Everything that sounds, for error messages and loops.

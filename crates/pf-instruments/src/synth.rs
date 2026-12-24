@@ -1,7 +1,8 @@
+use crate::matrix::{NoteMod, NoteState, TrackMod, lfo_cycles};
 use crate::{Tail, Trigger, VoiceLocks, velocity_gain};
 use pf_dsp::*;
 use pf_model::synth::*;
-use pf_model::{DIVISIONS, Instrument, SYNTH, pitch_hz};
+use pf_model::{Instrument, InstrumentKind, SYNTH, pitch_hz};
 
 const POLY: usize = 12;
 const MAX_UNISON: usize = 5;
@@ -46,6 +47,8 @@ struct SynthVoice {
     waves: [Wave; 2],
     lev: [f32; 4],
     fenv: f32,
+    lfo_now: f32,
+    matrix: NoteMod,
     last: (f32, f32),
 }
 
@@ -61,6 +64,7 @@ pub struct Synth {
     serial: u32,
     global_lfo: Lfo,
     lfo_now: f32,
+    matrix: TrackMod,
     pub(crate) tail: Tail,
     rate: f32,
 }
@@ -80,6 +84,7 @@ impl Synth {
             serial: 0,
             global_lfo: Lfo::new(99),
             lfo_now: 0.0,
+            matrix: TrackMod::new(if mono { InstrumentKind::Bass } else { InstrumentKind::Poly }),
             tail: Tail::default(),
             rate,
         }
@@ -117,7 +122,7 @@ impl Synth {
             v.reset();
         }
         let from = if t.glide { self.last_pitch } else { None };
-        v.start(t, from, tied, self.serial, &self.cur, self.rate);
+        v.start(t, from, tied, self.serial, &self.cur, &self.matrix, self.rate);
         self.last_pitch = Some(t.pitch as f32);
     }
 
@@ -166,28 +171,20 @@ impl Synth {
     }
 
     pub fn render(&mut self, l: &mut Block, r: &mut Block, from: usize, to: usize, c: &Ctx) {
-        let step = lfo_cycles(&self.cur, c);
+        let p = &self.cur;
+        let step = lfo_cycles(p[LFO_SYNC] >= 0.5, p[LFO_DIV], p[LFO_RATE], c);
         if from == 0 {
+            self.matrix.tick(&self.cur, c);
             self.lfo_now = self.global_lfo.next(self.cur[LFO_WAVE] as u8, step * QUANTUM as f32);
         }
         for v in self.voices.iter_mut().filter(|v| v.on) {
-            v.render(l, r, from, to, &self.cur, self.lfo_now, step, self.rate);
+            v.render(l, r, from, to, &self.cur, (self.lfo_now, step), &self.matrix, self.rate);
         }
         for i in from..to {
             let (a, b) = self.tail.next();
             l[i] += a;
             r[i] += b;
         }
-    }
-}
-
-/// LFO cycles per sample.
-fn lfo_cycles(p: &[f32; COUNT], c: &Ctx) -> f32 {
-    if p[LFO_SYNC] >= 0.5 {
-        let t = DIVISIONS[(p[LFO_DIV] as usize).min(DIVISIONS.len() - 1)].1;
-        1.0 / (t as f32 * c.tick_len)
-    } else {
-        p[LFO_RATE] / c.rate
     }
 }
 
@@ -233,6 +230,8 @@ impl SynthVoice {
             waves: Default::default(),
             lev: [0.0; 4],
             fenv: 0.0,
+            lfo_now: 0.0,
+            matrix: NoteMod::new(seed),
             last: (0.0, 0.0),
         }
     }
@@ -241,6 +240,7 @@ impl SynthVoice {
         self.held = false;
         self.amp.reset();
         self.filt.reset();
+        self.matrix.reset();
         self.flt.iter_mut().for_each(MultiFilter::reset);
         self.last = (0.0, 0.0);
     }
@@ -249,22 +249,33 @@ impl SynthVoice {
         self.since_off = 0;
         self.amp.release();
         self.filt.release();
+        self.matrix.release();
     }
 
-    fn start(&mut self, t: &Trigger, from: Option<f32>, tied: bool, serial: u32, p: &[f32; COUNT], rate: f32) {
+    #[allow(clippy::too_many_arguments)]
+    fn start(
+        &mut self,
+        t: &Trigger,
+        from: Option<f32>,
+        tied: bool,
+        serial: u32,
+        base: &[f32; COUNT],
+        track: &TrackMod,
+        rate: f32,
+    ) {
         self.locks = VoiceLocks::new(t.locks);
         self.id = t.id;
         self.age = serial;
         self.vel = t.vel;
         self.accent = t.accent;
         self.target = t.pitch as f32;
-        self.glide_k = glide_coef(self.locks.get(GLIDE, p[GLIDE]), rate);
         self.slide = 0.0;
         self.slide_left = if t.slide == 0 { 0.0 } else { t.len_samples.max(1.0) };
         self.slide_step = t.slide as f32 / t.len_samples.max(1.0);
         if tied {
             self.amp.resume();
             self.filt.resume();
+            self.matrix.resume();
         } else {
             if let Some(f) = from {
                 self.pitch = f;
@@ -282,23 +293,39 @@ impl SynthVoice {
             }
             self.amp.trigger();
             self.filt.trigger();
-            if self.locks.get(LFO_RETRIG, p[LFO_RETRIG]) >= 0.5 {
+            self.matrix.start();
+            if self.locks.get(LFO_RETRIG, base[LFO_RETRIG]) >= 0.5 {
                 self.lfo.retrigger();
             }
         }
+        self.route(base, track, rate);
+        self.glide_k = glide_coef(self.matrix.values(base, self.locks).get(GLIDE), rate);
         self.on = true;
         self.held = true;
         self.ctl = 0;
     }
 
+    fn route(&mut self, base: &[f32; COUNT], track: &TrackMod, rate: f32) {
+        let note = NoteState {
+            vel: self.vel,
+            accent: self.accent,
+            pitch: self.target,
+            amp: self.amp.level(),
+            filter: self.fenv,
+            lfo: self.lfo_now,
+        };
+        self.matrix.update(base, &self.locks, &note, track, CONTROL as f32, rate);
+    }
+
     /// Recompute everything that depends on parameters, envelopes and LFO.
     fn control(&mut self, base: &[f32; COUNT], global: f32, lfo_step: f32, rate: f32) {
-        let k = self.locks;
-        let p = |i: usize| k.get(i, base[i]);
+        let v = self.matrix.values(base, self.locks);
+        let p = |i: usize| v.get(i);
         self.amp.set(p(A_ATTACK), p(A_DECAY), p(A_SUSTAIN), p(A_RELEASE), rate);
         self.filt.set(p(F_ATTACK), p(F_DECAY), p(F_SUSTAIN), p(F_RELEASE), rate);
         let own = self.lfo.next(p(LFO_WAVE) as u8, lfo_step * CONTROL as f32);
-        let lfo = if p(LFO_RETRIG) >= 0.5 { own } else { global } * p(LFO_DEPTH);
+        self.lfo_now = if p(LFO_RETRIG) >= 0.5 { own } else { global };
+        let lfo = self.lfo_now * p(LFO_DEPTH);
         let dest = p(LFO_DEST) as u8;
         self.pitch += (self.target - self.pitch) * self.glide_k;
         if self.slide_left > 0.0 {
@@ -348,12 +375,13 @@ impl SynthVoice {
         from: usize,
         to: usize,
         base: &[f32; COUNT],
-        global: f32,
-        lfo_step: f32,
+        (global, lfo_step): (f32, f32),
+        track: &TrackMod,
         rate: f32,
     ) {
         for i in from..to {
             if self.ctl == 0 {
+                self.route(base, track, rate);
                 self.control(base, global, lfo_step, rate);
                 self.ctl = CONTROL;
             }

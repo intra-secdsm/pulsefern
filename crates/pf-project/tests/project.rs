@@ -131,7 +131,8 @@ fn files_of_other_kinds_are_refused_politely() {
     }
     refused(load_bytes(&d, &package(&[("word/document.xml", b"x")])), "not a Pulsefern file");
     refused(load_bytes(&d, b"{\"schema\": 1, "), "damaged");
-    refused(load_bytes(&d, &package(&[("manifest.json", b"{\"schema\": 2, \"new\": []}")])), "newer version");
+    let next = format!("{{\"schema\": {}, \"new\": []}}", SCHEMA_VERSION + 1);
+    refused(load_bytes(&d, &package(&[("manifest.json", next.as_bytes())])), "newer version");
     let deep = "[".repeat(1 << 20);
     refused(load_bytes(&d, format!("{{\"schema\": 1, \"x\": {deep}").as_bytes()), "damaged");
 }

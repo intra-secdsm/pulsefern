@@ -17,6 +17,7 @@ pf-audio-io.workspace = true
 pf-project.workspace = true
 pf-content.workspace = true
 pf-gen.workspace = true
+pf-instruments.workspace = true
 pf-rtcheck.workspace = true
 eframe.workspace = true
 egui.workspace = true
