@@ -26,8 +26,8 @@ See the [checklist](docs/checklist.md).
 
 ## Start
 
-Download a package from the latest successful run under *Actions*, unpack it and start `pulsefern`. The
-builds are not signed by a registered developer, so Windows and macOS warn on the first
+Download a package from the latest successful run under *Actions* (you need to
+be signed in to GitHub), unpack it and start `pulsefern`. The builds are not signed by a registered developer, so Windows and macOS warn on the first
 start:
 
 - **Windows:** choose *More info*, then *Run anyway*.

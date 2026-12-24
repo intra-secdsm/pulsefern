@@ -71,10 +71,14 @@ callbacks (3.2 ms). The cause was not found; other programs were busy at the tim
 
 | Platform | Built | Tests | Window opened | Live audio |
 |---|---|---|---|---|
-| Linux x86_64 | Yes | Passed | Yes | Yes |
-| Windows x86_64 | CI pending | CI pending | Not tested | Not tested |
-| macOS arm64 | CI pending | CI pending | Not tested | Not tested |
-| macOS x86_64 | CI pending | CI pending | Not tested | Not tested |
+| Linux x86_64 | Yes | 171 passed | Yes | Yes |
+| Windows x86_64 | Yes, [CI](https://github.com/intra-secdsm/pulsefern/actions/runs/51468499857) | 170 passed, [CI](https://github.com/intra-secdsm/pulsefern/actions/runs/51468499857) | Not tested | Not tested |
+| macOS arm64 | Yes, [CI](https://github.com/intra-secdsm/pulsefern/actions/runs/51468499857) | 171 passed, [CI](https://github.com/intra-secdsm/pulsefern/actions/runs/51468499857) | Not tested | Not tested |
+| macOS x86_64 | Yes, [CI](https://github.com/intra-secdsm/pulsefern/actions/runs/51468499857) | 171 passed, [CI](https://github.com/intra-secdsm/pulsefern/actions/runs/51468499857) | Not tested | Not tested |
+
+The CI machines have no sound output and nobody looks at their screens, so those runs prove
+that the program builds and that its tests and `render_cli verify` pass, not that it works by
+ear and eye. One test about file links does not apply to Windows.
 
 ## Deviations and dependencies
 
