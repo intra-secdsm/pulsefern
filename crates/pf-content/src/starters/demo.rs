@@ -20,7 +20,6 @@ pub fn demo() -> Score {
                 "C .... x... .... x...",
                 "O ..x. ..x. ..x. ..x.",
                 "H xgog xgog xgog xgo2",
-                "R ...o ..o. .... .o.. | ...o .... .o.. o...",
                 "Y x... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... .... ....",
             ],
         )
@@ -28,7 +27,7 @@ pub fn demo() -> Score {
         .pat(
             "C",
             &[
-                "K x... ...x ..x. .... | x..x .... ..x. ....",
+                "K x..x .... x.x. ....",
                 "S .... X... .... X..g | .... X..g .g.. X...",
                 "H x.xg x.xg x.xg x.x3",
                 "B ...o .... ..o. .... | .... .o.. .... ....",
@@ -50,8 +49,7 @@ pub fn demo() -> Score {
         );
     s.sampler("Break", "Kiln Chops")
         .mix(-12.9, 0.0, 0.05, 0.0)
-        .pat("A", &["0:4 4:3 7 8:2 10:2 12:4 | 16:4 20:2 22:2 8:2 25:2 28:4"])
-        .pat("B", &["0:3 3 4:2 7:2 10:2 25:2 12*2:2 14:2 | 0:2 22:2 4r:2 4:2 8:2 27:2 28*3:4"]);
+        .pat("A", &["0:4 4:4 8:2 10:2 12:4 | 0:4 4:4 8:2 10:2 28*2:4"]);
     s.bass("Bass", "Rubber Line")
         .mix(-5.5, 0.0, 0.0, 0.0)
         .pat(
@@ -80,10 +78,10 @@ pub fn demo() -> Score {
             &["B4:3 E5:3 F#5:2~ G5:4 F#5:4 | E5:6 D5:2~ B4:4 . . . . | B4:3 D5:3 G5:2~ F#5:4 D5:4 | E5:10~ . . F#5:2 D5:2 \
                | B4:3 E5:3 F#5:2~ G5:4 B5:4 | A5:3 G5:3 E5:2~ G5:4 . . . . | F#5:3 G5:3 D5:2~ B4:4 D5:4 | E5:6 F#5:6~ . . . ."],
         );
-    s.scene("Fernlight", "AAAAAAA");
+    s.scene("Fernlight", "A-AAA-A");
     s.scene("Undergrowth", "B--BA--");
     s.scene("Clearing", "B-B-A-A");
-    s.scene("Night walk", "CBAB-A-");
+    s.scene("Night walk", "CAAB-A-");
     s.scene("Rising sap", "D--AAA-");
     s.song(&[
         (Intro, "Undergrowth", 8),

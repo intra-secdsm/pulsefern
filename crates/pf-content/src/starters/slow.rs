@@ -86,9 +86,9 @@ pub fn idm(g: Genre) -> Score {
         .pat(
             "B",
             &[
-                "K x..x .... .x.. ..x. | ..x. ...x .... x... | x..x .... .x.. ..x. | .x.. ..x. x.x. ....",
-                "S .... x..? .... .x.. | .... x... ..3. ..x. | .... x..? .... .x.. | .... x... ...5 ..?8",
-                "H x.x2 .x.x x.3. xx.x | .xx. x.x4 x.x. .x2.",
+                "K x..x .... ..x. .... | x... ...x ..x. ....",
+                "S .... x... .... x... | .... x... .... x.3. | .... x... .... x... | .... x... .... x.5.",
+                "H x.x. x.x2 x.x. x.x. | x.x. x.x4 x.x. x.3.",
                 "Z .... .... ...% .... | .... ..?. .... ....",
             ],
         )
@@ -96,7 +96,7 @@ pub fn idm(g: Genre) -> Score {
             lane(S, drum::TUNE),
             0.0,
             20.0,
-            ".... 3..? .... .6.. | .... 2... ..9. ..4. | .... 3... .... .7.. | .... 2... ...9 ....",
+            ".... 3... .... 6... | .... 2... .... 4.9. | .... 3... .... 7... | .... 2... .... 4.9.",
         )
         .grid(
             "C",
@@ -108,8 +108,7 @@ pub fn idm(g: Genre) -> Score {
     s.drums("Flicker", "Pinpoint")
         .mix(-1.2, 0.0, 0.15, 0.3)
         .grid("A", triplet, &["H x.gx.gx?gx.2", "Z ....?......%", "R .......?...."])
-        .lock(lane(H, drum::PAN), -0.8, 0.8, "0.92.75.38.1")
-        .grid("B", triplet, &["T o..x....g.x.", "H .x2.xx.3x.xx", "Z ...?....x..."]);
+        .lock(lane(H, drum::PAN), -0.8, 0.8, "0.92.75.38.1");
     s.bass("Bass", "Felt Bass")
         .mix(-0.9, 0.0, 0.0, 0.0)
         .pat("A", &["Eb2:5 . . . Bb1:2 . . . Eb2' . . | F2:4 . . . . . C2:2 . A1:2 . . | C2:5 . . . G1:2 . . . C2' . . | G1:4 . . . . . D2:3 . . . ."])
@@ -123,9 +122,9 @@ pub fn idm(g: Genre) -> Score {
     s.poly("Rain", "Metal Rain").mix(-8.9, -0.2, 0.35, 0.2).pat("A", &["G4:20 .:12 | D5:12 .:20"]);
     s.scene("Unfold", "AA-AA-");
     s.scene("Crease", "BAA-A-");
-    s.scene("Tessellate", "CAB-AA");
+    s.scene("Tessellate", "C-B-AA");
     s.scene("Watermark", "D--BA-");
-    s.scene("Origami", "BBBAA-");
+    s.scene("Origami", "B-BAA-");
     s.song(&[
         (Intro, "Unfold", 8),
         (Main, "Crease", 12),
@@ -256,7 +255,7 @@ pub fn downtempo(g: Genre) -> Score {
         .pat("A", &["B4:6 D5:2~ E5:4~ . . . . | D5:8 . . . . A4:4 | C5:6 B4:2~ G4:4~ . . . . | A4:10 . . . . . ."]);
     s.scene("Open doors", "A-AA--");
     s.scene("Balcony", "BAA---");
-    s.scene("Warm front", "CBB-A-");
+    s.scene("Warm front", "CBBA--");
     s.scene("Overcast", "A--AAA");
     s.scene("Clearing", "CAAA-A");
     s.song(&[
@@ -281,7 +280,7 @@ pub fn trip_hop(g: Genre) -> Score {
         .mix(-2.0, 0.0, 0.06, 0.0)
         .pat("A", &["0:7 7:3 10:2 12:4 | 16:2 18:2 20:4 24:4 28:4"])
         .pat("B", &["0:4 4:3 7 10:2 0:2 12:3 15 | 16:2 18:2 4:4 7:2 25:2 28:2 12r:2"])
-        .pat("C", &["0:4 4:3 7 10:2 10:2 12:2 25:2 | 0:2 18:2 20:4 25:2 7 9 28:2 28*2:2"]);
+        .pat("C", &["0:4 4:4 8:4 12:4 | 0:4 20:4 24:4 28:2 28:2"]);
     s.drums("Kit", "Dust Room")
         .mix(-4.6, 0.0, 0.1, 0.1)
         .pat("A", &["K x... .... ..x. .... | x.x. .... .... ....", "S .... .... .... .... | .... .... .... ..g."])
@@ -320,7 +319,7 @@ pub fn trip_hop(g: Genre) -> Score {
     s.scene("Smoke", "AAA-A-A");
     s.scene("Alley", "BBAA--A");
     s.scene("Ember", "--B-BAA");
-    s.scene("Last bus", "CCAAAAA");
+    s.scene("Last bus", "CCAA-AA");
     s.song(&[
         (Intro, "Needle down", 4),
         (Main, "Smoke", 8),

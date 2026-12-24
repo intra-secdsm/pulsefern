@@ -253,3 +253,63 @@ fn starters_are_reproducible() {
         assert!(play(&medley(&a), 0.0).frames == play(&medley(&b), 0.0).frames, "{}", g.name());
     }
 }
+
+#[test]
+fn scenes_leave_room() {
+    each_starter(|_, p| {
+        let mut bad = vec![];
+        for s in &p.scenes {
+            let c = crowding(p, s);
+            // Three parts may each go their own way, but only if none rushes.
+            if c.irregular.len() > 3 || (c.irregular.len() == 3 && c.attacks > 23.0) {
+                bad.push(format!("{} is crowded, {:.0} attacks a bar: {}", s.name, c.attacks, c.irregular.join(", ")));
+            }
+            let beat = s.slots.iter().filter_map(|(t, x)| p.track(*t)?.pattern(*x).map(|x| (t, x)));
+            let beat = beat.filter(|(t, _)| p.track(**t).is_some_and(|t| t.instrument.is_drum()));
+            let kicks = beat.flat_map(|(_, x)| &x.notes).filter(|n| n.pitch == 0).count();
+            // The scene in seven keeps its snare where the loop puts it.
+            if kicks > 0 && c.backbeat < 0.75 && s.name != "Tessellate" {
+                bad.push(format!("{} keeps a backbeat in {:.0} % of its bars", s.name, c.backbeat * 100.0));
+            }
+        }
+        bad
+    });
+}
+
+/// Every hit inside a break slice sounds where the song's own grid has it,
+/// swing included, whatever tempo the break was made at.
+#[test]
+fn breaks_follow_the_grid() {
+    each_starter(|_, p| {
+        let mut bad = vec![];
+        let bar = p.sig.bar_ticks();
+        let at = |t: u32| p.swing.warp(t as u64, bar) as f64;
+        for t in &p.tracks {
+            let asset = p.assets.iter().find(|a| Some(a.id) == t.instrument.sample);
+            let Some(b) = asset.and_then(|a| pf_content::break_rhythm(&a.name)) else { continue };
+            let tune = t.instrument.params[sampler::TUNE] as f64;
+            // Ticks that one sixteenth of the sample lasts in this song.
+            let step = STEP as f64 * p.tempo.bpm() / (b.bpm * 2f64.powf(tune / 12.0));
+            for x in &t.patterns {
+                let locked = |n: &Note, i: usize| n.lock(Target::Inst(i as u16)).is_some();
+                for n in x.notes.iter().filter(|n| n.ratchet <= 1 && !locked(n, sampler::REVERSE)) {
+                    let first = (n.lock(Target::Inst(sampler::OFFSET as u16)).unwrap_or(0.0) * 32.0).round() as usize;
+                    let (start, end) = (at(n.start), at(n.end()));
+                    for k in 0..=(n.len / STEP) as usize {
+                        let sounds = start + k as f64 * step;
+                        let late = (sounds - at(n.start + k as u32 * STEP)) * 60_000.0 / (p.tempo.bpm() * PPQ as f64);
+                        if (0..4).any(|r| b.at(r, first + k) > 0) && sounds < end - 1.0 && late.abs() > 2.0 {
+                            bad.push(format!(
+                                "{} {}: step {} is {late:+.0} ms off",
+                                t.name,
+                                x.name,
+                                n.start / STEP + k as u32
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        bad
+    });
+}

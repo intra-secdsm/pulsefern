@@ -189,3 +189,118 @@ pub fn all_starters() -> Vec<(String, Project)> {
     v.push(("Demo".into(), pf_content::demo()));
     v
 }
+
+/// One attack in the foreground: which part plays it, and when.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Attack {
+    pub tick: u32,
+    pub part: String,
+}
+
+/// Every foreground attack of a scene over its whole loop. Kick, snare and
+/// percussion are parts of their own; hats, shakers and cymbals keep time and
+/// are left out, as are ghost notes and chords' inner notes. Chopped breaks
+/// count as the kicks and snares that the slices contain.
+pub fn attacks(p: &Project, s: &Scene) -> Vec<Attack> {
+    use pf_model::{STEP, sampler};
+    let end = p.scene_bars(s.id) * p.sig.bar_ticks();
+    let mut out = std::collections::BTreeSet::new();
+    for (t, x) in s.slots.iter().filter_map(|(t, x)| p.track(*t).and_then(|t| Some((t, t.pattern(*x)?)))) {
+        let rows = t.instrument.sample.and_then(|a| p.assets.iter().find(|x| x.id == a));
+        let rows = rows.and_then(|a| pf_content::break_rhythm(&a.name));
+        for k in 0..end.div_ceil(x.len_ticks()) {
+            for n in x.notes.iter().filter(|n| n.start < x.len_ticks()) {
+                let at = k * x.len_ticks() + n.start;
+                let mut push = |tick: u32, part: &str| {
+                    if tick < end {
+                        out.insert(Attack { tick, part: part.into() });
+                    }
+                };
+                if let Some(rows) = &rows {
+                    let first = (n.lock(Target::Inst(sampler::OFFSET as u16)).unwrap_or(0.0) * 32.0).round() as usize;
+                    for r in 0..n.ratchet.max(1) as u32 {
+                        let gap = n.len / n.ratchet.max(1) as u32;
+                        for i in 0..gap.div_ceil(STEP) as usize {
+                            for (row, part) in ["kick", "snare"].into_iter().enumerate() {
+                                if rows.at(row, first + i) >= 6 {
+                                    push(at + r * gap + i as u32 * STEP, part);
+                                }
+                            }
+                        }
+                    }
+                } else if t.instrument.is_drum() {
+                    let part = match n.pitch {
+                        0 => "kick",
+                        1 | 2 => "snare",
+                        5 | 6 | 7 | 9 | 11 => "percussion",
+                        _ => continue,
+                    };
+                    if n.vel >= 60 {
+                        push(at, part);
+                    }
+                } else {
+                    push(at, &t.name);
+                }
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
+/// How full the foreground of a scene is.
+#[derive(Debug)]
+pub struct Crowding {
+    /// Parts with at least three attacks per bar.
+    pub busy: Vec<String>,
+    /// Foreground attacks per bar.
+    pub attacks: f64,
+    /// Off-beat sixteenths per bar on which just one part attacks: everyone
+    /// going their own way, instead of together.
+    pub scattered: f64,
+    /// Attacks per bar that miss the eighth-note grid.
+    pub off_eighth: f64,
+    /// Share of bars that open with a kick or a bass note.
+    pub anchored: f64,
+    /// Busy parts that keep changing their step, so the ear must follow each
+    /// one. An even pulse, however fast, is not among them.
+    pub irregular: Vec<String>,
+    /// Share of the bars with a snare that have it on beats two and four, or
+    /// on beat three for half-time.
+    pub backbeat: f64,
+}
+
+pub fn crowding(p: &Project, s: &Scene) -> Crowding {
+    use std::collections::{BTreeMap, BTreeSet};
+    let bar = p.sig.bar_ticks();
+    let bars = p.scene_bars(s.id) as f64;
+    let all = attacks(p, s);
+    let mut parts = BTreeMap::<&str, usize>::new();
+    let mut slots = BTreeMap::<u32, BTreeSet<&str>>::new();
+    for a in &all {
+        *parts.entry(&a.part).or_default() += 1;
+        slots.entry(a.tick).or_default().insert(&a.part);
+    }
+    let bass = |n: &str| p.tracks.iter().any(|t| t.name == n && t.instrument.kind == InstrumentKind::Bass);
+    let opened = (0..bars as u32)
+        .filter(|b| slots.get(&(b * bar)).is_some_and(|x| x.iter().any(|n| *n == "kick" || bass(n))))
+        .count();
+    let even = |part: &str| {
+        let at: Vec<u32> = all.iter().filter(|a| a.part == part).map(|a| a.tick).collect();
+        let mut gaps = BTreeMap::<u32, usize>::new();
+        at.windows(2).for_each(|w| *gaps.entry(w[1] - w[0]).or_default() += 1);
+        gaps.values().max().is_some_and(|n| *n as f64 >= 0.6 * (at.len() - 1) as f64)
+    };
+    let snare = |t: u32| slots.get(&t).is_some_and(|x| x.contains("snare"));
+    let snared: Vec<u32> =
+        (0..bars as u32).map(|b| b * bar).filter(|b| (0..bar / STEP).any(|i| snare(b + i * STEP))).collect();
+    let kept = snared.iter().filter(|b| (snare(*b + PPQ) && snare(*b + 3 * PPQ)) || snare(*b + 2 * PPQ)).count();
+    Crowding {
+        irregular: parts.iter().filter(|x| *x.1 as f64 >= 3.0 * bars && !even(x.0)).map(|x| x.0.to_string()).collect(),
+        backbeat: if snared.is_empty() { 1.0 } else { kept as f64 / snared.len() as f64 },
+        busy: parts.iter().filter(|x| *x.1 as f64 >= 3.0 * bars).map(|x| x.0.to_string()).collect(),
+        attacks: all.len() as f64 / bars,
+        scattered: slots.iter().filter(|(t, x)| *t % PPQ != 0 && x.len() == 1).count() as f64 / bars,
+        off_eighth: all.iter().filter(|a| a.tick % (PPQ / 2) != 0).count() as f64 / bars,
+        anchored: opened as f64 / bars,
+    }
+}

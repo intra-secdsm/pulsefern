@@ -10,7 +10,7 @@ mod samples;
 mod starters;
 
 pub use presets::{Preset, presets};
-pub use samples::{add_sample, samples};
+pub use samples::{BreakRhythm, add_sample, break_rhythm, samples};
 
 use pf_model::{Genre, Project};
 

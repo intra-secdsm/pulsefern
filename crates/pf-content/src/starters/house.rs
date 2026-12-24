@@ -28,7 +28,7 @@ pub fn chicago(g: Genre) -> Score {
                 "C .... x... .... x... | .... x... .... x..x",
                 "O ..x. ..x. ..x. ..x.",
                 "H xgxx xgxx xgxx xgxx",
-                "B ..x. .x.. x... x... | ..x. .x.. .x.. ....",
+                "B ..x. .x.. ..x. .... | ..x. .x.. .... ....",
                 "L .... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... ..x. .xx.",
                 "T .... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... x..x x...",
             ],
@@ -61,7 +61,7 @@ pub fn chicago(g: Genre) -> Score {
         .pat("A", &["G4' . . Bb4' . . C5' . . . G4' . F4' . Eb4' . | . . . F4' . . G4' . . Eb4' . . C4' . . ."]);
     s.scene("Door", "ABB--");
     s.scene("Jack", "BAA--");
-    s.scene("Sweat", "CB-AA");
+    s.scene("Sweat", "CB-A-");
     s.scene("Lights up", "D-A-A");
     s.scene("Peak", "CAAA-");
     s.song(&[

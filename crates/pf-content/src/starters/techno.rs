@@ -168,7 +168,7 @@ pub fn acid(g: Genre) -> Score {
     s.poly("Fumes", "Dark Matter").mix(-10.5, 0.0, 0.35, 0.0).pat("A", &["p:32 | q:16 p:16"]);
     s.scene("Drip", "AA---");
     s.scene("Reaction", "BB-A-");
-    s.scene("Corrosion", "CCAA-");
+    s.scene("Corrosion", "CC-A-");
     s.scene("Vapour", "DAAAA");
     s.scene("Boiling point", "CAB--");
     s.song(&[
@@ -243,7 +243,7 @@ pub fn minimal(g: Genre) -> Score {
         .auto(inst(synth::CUTOFF), &[(0, 500.0), (40, 3000.0), (63, 700.0)]);
     s.scene("Desk", "AAA---");
     s.scene("Folded", "BBAA--");
-    s.scene("Interlock", "CCBBA-");
+    s.scene("Interlock", "CCB-A-");
     s.scene("Loose sheet", "DA-BAA");
     s.scene("Restack", "BCBAA-");
     s.song(&[
@@ -279,11 +279,11 @@ pub fn industrial(g: Genre) -> Score {
         .pat(
             "C",
             &[
-                "K x... x..x x... x..x | x..x x... x.x. x...",
-                "S .... X... .... X... | .... X... .... X.22",
+                "K x... x... x... x.x. | x... x... x..x x...",
+                "S .... X... .... X...",
                 "C .... x... .... x...",
-                "O ..x. ..x. ..x. ..x.",
-                "H xgxg xgxg xgxg xgxg",
+                "O .... ..x. .... ..x.",
+                "H x.xx x.xx x.xx x.xx",
                 "L .... .... .... .... | .... .... .... .xx.",
             ],
         )
@@ -316,8 +316,8 @@ pub fn industrial(g: Genre) -> Score {
         .pat("A", &["C4:3 Db4:3 C4:2 . . . . Bb3:2 Ab3:2 | C4:3 Db4:3 Eb4:2 . . . . Db4:2 Bb3:2 | C4:3 Db4:3 C4:2 . . . . Ab3:2 Eb4:2 | F4:4~ Db4:4~ . . . . Bb3*4:4"]);
     s.poly("Hall", "Cold Section").mix(-9.8, 0.0, 0.4, 0.0).pat("A", &["a:32 | b:16 c:16"]);
     s.scene("Gate", "AA---");
-    s.scene("Press", "BAA--");
-    s.scene("Overtime", "CBBA-");
+    s.scene("Press", "BBA--");
+    s.scene("Overtime", "CABA-");
     s.scene("Furnace", "DAC-A");
     s.song(&[
         (Intro, "Gate", 4),
@@ -397,7 +397,7 @@ pub fn hardcore(g: Genre) -> Score {
     s.scene("Redline", "BA-A-");
     s.scene("Overrev", "CB-A-");
     s.scene("Choir", "D-B-A");
-    s.scene("Finale", "BBA-A");
+    s.scene("Finale", "BBB-A");
     s.song(&[
         (Intro, "Ignition", 8),
         (Drop, "Redline", 12),

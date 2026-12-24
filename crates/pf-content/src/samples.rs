@@ -27,6 +27,32 @@ pub fn samples() -> Vec<(&'static str, SampleData)> {
     TABLE.iter().map(|(name, make)| (*name, SampleData { rate: RATE, frames: normalized(make()) })).collect()
 }
 
+/// The rhythm inside a factory break: its tempo, and its kick, snare, hat and
+/// extra rows with one character per sixteenth. Digits are velocities in tenths.
+pub struct BreakRhythm {
+    pub bpm: f64,
+    pub rows: [&'static str; 4],
+}
+
+/// What a factory break plays, or `None` for any other sample.
+pub fn break_rhythm(sample: &str) -> Option<BreakRhythm> {
+    let (bpm, rows) = match sample {
+        "Break Cellar 165" => (165.0, CELLAR),
+        "Break Porch 90" => (90.0, PORCH),
+        "Break Kiln 135" => (135.0, KILN),
+        _ => return None,
+    };
+    Some(BreakRhythm { bpm, rows })
+}
+
+impl BreakRhythm {
+    /// Velocity of `row` at a sixteenth, 0 where it rests.
+    pub fn at(&self, row: usize, step: usize) -> u32 {
+        let c = self.rows[row].chars().filter(|c| *c != ' ').nth(step);
+        c.and_then(|c| c.to_digit(10)).unwrap_or(0)
+    }
+}
+
 /// Reuse or add the factory sample `name` as a project asset.
 pub fn add_sample(p: &mut Project, name: &str) -> Option<AssetId> {
     static CACHE: OnceLock<Vec<(&'static str, Arc<SampleData>)>> = OnceLock::new();
@@ -116,6 +142,13 @@ fn break_loop(bpm: f64, kit: Vec<DrumLane>, rows: &[&str], drag: f32, chain: &[E
     out
 }
 
+const CELLAR: [&str; 4] = [
+    "9... ..7. ..9. .... 8..8 .... ..9. ....",
+    ".... 9..3 .3.. 9..4 .... 9.3. ...3 9.47",
+    "7.4. 7.4. 7.4. 7.4. 7.4. 7.44 7.4. 7.4.",
+    "8... 5... 7... 5... 7... 5... 7... 5.5.",
+];
+
 /// Fast, dry and bright, with a busy snare hand.
 fn cellar() -> Frames {
     use drum::*;
@@ -125,19 +158,20 @@ fn cellar() -> Frames {
         DrumLane::new("Hat", DrumModel::ClosedHat, &[(DECAY, 0.07), (SNAP, 0.8), (LEVEL, -10.0), (PAN, 0.2)]),
         DrumLane::new("Ride", DrumModel::Cymbal, &[(DECAY, 0.5), (SNAP, 0.5), (LEVEL, -15.0), (PAN, -0.2)]),
     ];
-    let rows = [
-        "9... ..7. ..9. .... 8..8 .... ..9. ....",
-        ".... 9..3 .3.. 9..4 .... 9.3. ...3 9.47",
-        "7.4. 7.4. 7.4. 7.4. 7.4. 7.44 7.4. 7.4.",
-        "8... 5... 7... 5... 7... 5... 7... 5.5.",
-    ];
     let chain = [
         effect(EffectKind::Compressor, &[("threshold", -20.0), ("ratio", 5.0), ("attack", 0.006), ("release", 0.07)]),
         effect(EffectKind::Distortion, &[("drive", 9.0), ("tone", 9_500.0)]),
         effect(EffectKind::Reverb, &[("size", 0.12), ("decay", 0.35), ("mix", 0.14)]),
     ];
-    break_loop(165.0, kit, &rows, 0.006, &chain)
+    break_loop(165.0, kit, &CELLAR, 0.006, &chain)
 }
+
+const PORCH: [&str; 4] = [
+    "9... ...6 ..8. .... 9.6. .... .8.. 7...",
+    ".... 9... .3.. 9..3 .... 9..3 .... 9...",
+    "7.5. 7.5. 7.5. 7.3. 7.5. 7.55 7.5. 7...",
+    ".... .... .... .... .... .... .... ..6.",
+];
 
 /// Slow, dull and behind the beat.
 fn porch() -> Frames {
@@ -152,20 +186,21 @@ fn porch() -> Frames {
         DrumLane::new("Hat", DrumModel::ClosedHat, &[(TUNE, -5.0), (DECAY, 0.06), (SNAP, 0.8), (LEVEL, -10.0)]),
         DrumLane::new("Open", DrumModel::OpenHat, &[(TUNE, -5.0), (DECAY, 0.4), (SNAP, 0.7), (LEVEL, -13.0)]),
     ];
-    let rows = [
-        "9... ...6 ..8. .... 9.6. .... .8.. 7...",
-        ".... 9... .3.. 9..3 .... 9..3 .... 9...",
-        "7.5. 7.5. 7.5. 7.3. 7.5. 7.55 7.5. 7...",
-        ".... .... .... .... .... .... .... ..6.",
-    ];
     let chain = [
         effect(EffectKind::Compressor, &[("threshold", -22.0), ("ratio", 4.0), ("attack", 0.012), ("release", 0.16)]),
         effect(EffectKind::Distortion, &[("drive", 12.0), ("tone", 5_200.0)]),
         effect(EffectKind::Eq, &[("low", 3.0), ("mid", 2.0), ("mid_freq", 420.0), ("high", -5.0)]),
         effect(EffectKind::Reverb, &[("size", 0.2), ("decay", 0.5), ("damp", 3_000.0), ("mix", 0.16)]),
     ];
-    break_loop(90.0, kit, &rows, 0.022, &chain)
+    break_loop(90.0, kit, &PORCH, 0.022, &chain)
 }
+
+const KILN: [&str; 4] = [
+    "9..7 .... 8.6. .... 9... ..7. .7.. ....",
+    ".... 9..3 .... 9... .3.. 9... 3..5 9...",
+    "7.7. 7.7. 7.7. 7.74 7.7. 7.7. 7.7. 7...",
+    ".... .... .... .... .... .... .... ..67",
+];
 
 /// Syncopated and heavily pressed together.
 fn kiln() -> Frames {
@@ -176,18 +211,12 @@ fn kiln() -> Frames {
         DrumLane::new("Hat", DrumModel::ClosedHat, &[(TUNE, -2.0), (DECAY, 0.09), (SNAP, 0.6), (LEVEL, -9.0)]),
         DrumLane::new("Tom", DrumModel::Tom, &[(TUNE, 2.0), (DECAY, 0.24), (LEVEL, -5.0), (PAN, 0.2)]),
     ];
-    let rows = [
-        "9..7 .... 8.6. .... 9... ..7. .7.. ....",
-        ".... 9..3 .... 9... .3.. 9... 3..5 9...",
-        "7.7. 7.7. 7.7. 7.74 7.7. 7.7. 7.7. 7...",
-        ".... .... .... .... .... .... .... ..67",
-    ];
     let chain = [
         effect(EffectKind::Compressor, &[("threshold", -26.0), ("ratio", 8.0), ("attack", 0.004), ("release", 0.09)]),
         effect(EffectKind::Distortion, &[("drive", 14.0), ("shape", 1.0), ("tone", 8_000.0)]),
         effect(EffectKind::Reverb, &[("size", 0.25), ("decay", 0.4), ("mix", 0.12)]),
     ];
-    break_loop(135.0, kit, &rows, 0.008, &chain)
+    break_loop(135.0, kit, &KILN, 0.008, &chain)
 }
 
 /// Four seconds of surface noise with irregular crackle.

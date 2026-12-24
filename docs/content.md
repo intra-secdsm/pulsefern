@@ -41,7 +41,7 @@ instrument and adds that sample to a project.
 | Jungle | Canopy Static | 165 | F Dorian | One synthesized break re-ordered slice by slice over a long sine sub. |
 | Dubstep | Tidal Machinery | 140 | F Phrygian | One snare per bar; the wobble speed is locked note by note. |
 | UK garage | Corner Shop Sunrise | 140 | C minor | Skipping two-step with heavy swing, turning four-to-the-floor at the end. |
-| Breakbeat | Brick Dust Radio | 135 | E minor | A chopped break and a drum machine trade places; some kicks land late. |
+| Breakbeat | Brick Dust Radio | 135 | E minor | A chopped break and a drum machine play one groove together. |
 | Synthwave | Coastline Turbo | 110 | B minor | Octave bass, gated snare, brass and a detuned lead. |
 | Industrial / EBM | Rivet Season | 135 | C Phrygian | A relentless sixteenth-note bass against the flat second, with struck metal. |
 | Minimal techno | Paperclip Logic | 125 | G Dorian | Loops of 7, 12, 14 and 19 steps against a straight kick. |
@@ -129,14 +129,24 @@ leave headroom, and the preset Vinyl Bed is quiet on purpose. Starters range
 from −13.5 to −18 LUFS before the limiter, depending on the genre. The tests hold all this within
 tolerances, and also check that scenes, presets and genres measurably differ.
 
-Two examples help when editing:
+## Room and timing
+
+At most three parts of a scene may keep changing their rhythm, scenes with a kick
+need a steady backbeat, and breaks must stay on the song's grid. `sampler` tunes a
+break to the tempo of the song, and in a swung song a hit on a delayed sixteenth
+gets a slice of its own. Changing the tempo of a finished project does not retune
+its break; adjust the sampler's Tune by hand.
+
+Three examples help when editing:
 
 ```sh
 cargo run --release -p pf-content --example levels
+cargo run --release -p pf-content --example crowding            # or: -- "Jungle"
 cargo run --release -p pf-content --example render_starters -- <dir>
 ```
 
-The first prints the levels of every preset, scene and track. The second writes
-a WAV of each starter for listening, four bars per scene; add `full` for the
+The first prints the levels of every preset, scene and track. The second
+ranks scenes by how full they are, or shows who plays when in one song. The third
+writes a WAV of each starter for listening, four bars per scene; add `full` for the
 complete arrangements. Measurements cannot judge taste, so listen before
 changing anything.

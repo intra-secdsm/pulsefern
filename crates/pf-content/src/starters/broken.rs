@@ -14,10 +14,10 @@ pub fn electro(g: Genre) -> Score {
         .pat(
             "B",
             &[
-                "K x..x ..x. ..x. .... | x..x ..x. x... ..x.",
+                "K x..x ..x. ..x. .... | x..x ..x. ..x. ....",
                 "S .... x... .... x... | .... x... .... x..g",
                 "H x.xx x.xx x.xx x.x2",
-                "B ..x. .x.. ..x. x... | .... .x.. ..x. ....",
+                "B ..x. .... ..x. .... | .... .... ..x. ....",
             ],
         )
         .pat(
@@ -93,10 +93,9 @@ pub fn drum_and_bass(g: Genre) -> Score {
         .pat(
             "C",
             &[
-                "K x... .... .... ...x | ..x. .... .... .... | x... .... .... ...x | ..x. ...x ..x. ....",
-                "S .... .... X... .... | .... .... X..g .g.. | .... .... X... .... | .... .... X... xx2x",
-                "H xgxg xgxg xgxg xgx2",
-                "O .... ..x. .... .... | .... .... .... ..x.",
+                "K x... .... .... ..x. | x... .... .... .... | x... .... .... ..x. | x... .... ..x. ....",
+                "S .... .... X... .... | .... .... X... ...g | .... .... X... .... | .... .... X... x.xx",
+                "H x.g. x.g. x.g. x.gg",
             ],
         )
         .pat(
@@ -117,8 +116,8 @@ pub fn drum_and_bass(g: Genre) -> Score {
         .auto(inst(synth::CUTOFF), &[(0, 180.0), (63, 900.0)]);
     s.bass("Throat", "Throat Sweep")
         .mix(1.7, 0.0, 0.0, 0.1)
-        .pat("A", &["G1:4 . . G1' Bb1' . . F1:3 G1:3~ | G1:4 . . D2' C2' . . Bb1:3 F1:3~"])
-        .lock(inst(synth::LFO_DIV), 2.0, 11.0, "6... ..00 ..3. .1.. | 6... ..00 ..4. .0..");
+        .pat("A", &["G1:6 . . G1:4 . . F1:2~ | G1:6 . . Bb1:4 . . F1:2~"])
+        .lock(inst(synth::LFO_DIV), 2.0, 11.0, "6... .... 3... .... | 6... .... 3... ..0.");
     s.poly("Pad", "Slow Horizon")
         .mix(-6.5, 0.0, 0.35, 0.0)
         .pat("A", &["g:16 | e:16 | c:16 | d:16"])
@@ -156,22 +155,14 @@ pub fn jungle(g: Genre) -> Score {
     s.ret(1, &[("div", 7.0), ("feedback", 0.55), ("tone", 2600.0)]);
     s.sampler("Break", "Cellar Chops")
         .mix(-2.0, 0.0, 0.05, 0.0)
-        .pat("A", &["0:4 4:4 10:2 9:2 12:4 | 16:4 4:2 19:2 10:2 6:2 28:4"])
+        .pat("A", &["0:4 4:4 8:4 12:4 | 16:4 4:4 8:4 28:4"])
         .pat(
             "B",
-            &["0:2 0:2 4:3 7 10 10 6:2 12*2:2 14:2 | 19:2 22 23 4:2 4v60 7 0 10 9:2 28:2 12r:2 \
-               | 0:3 19 4:2 6:2 10:2 4:2 28 29 30 31 | 16:2 4*3:2 20:2 26:2 0 19 4 4 12*4:4"],
+            &["0:4 4:4 10:2 10:2 12:4 | 0:2 0:2 4:4 8:4 12:4 | 0:4 4:4 10:2 10:2 12:4 | 16:4 4:4 8:4 28*2:2 28*4:2"],
         )
         .pat(
             "C",
-            &["0:3 0:3 10:2 4:3 7 12:2 6:2 | 10:3 19:3 4:2 9 10 4 4 28:2 31 31 | 0:3 0:3 10:2 4:3 7 12:2 6:2 \
-               | 4*2 4*2 6 7 28:2 12:2 4r:2 20r:2 28*6:4"],
-        )
-        .lock(
-            inst(sampler::TUNE),
-            -5.0,
-            7.0,
-            ".... .... .... .... | .... .... .... .... | .... .... .... .... | 45.. .... .... 9...",
+            &["0:4 4:4 10:2 26:2 12:4 | 16:4 20:4 10:2 10:2 28:4 | 0:4 4:4 10:2 26:2 12:4 | 16:4 20:4 10:2 6:2 28*4:4"],
         )
         .pat("D", &[".:12 28:4 | .:14 30 31"]);
     s.drums("Kit", "Tight Break")
@@ -180,7 +171,7 @@ pub fn jungle(g: Genre) -> Score {
         .pat(
             "B",
             &[
-                "K x... .... ..x. .... | .... ..x. .... ....",
+                "K x... .... .... ....",
                 "Y x... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... .... ....",
                 "A gogo gogo gogo gogo",
             ],
@@ -188,28 +179,27 @@ pub fn jungle(g: Genre) -> Score {
         .pat(
             "C",
             &[
-                "K x... .... ..x. .... | .... ..x. .... ....",
+                "K x... .... .... ....",
                 "Y x... .... .... .... | .... .... .... ....",
                 "O ..x. ..x. ..x. ..x.",
-                "H xgxg xgxg xgxg xgx2",
-                "B .... ..o. ...o .... | .... ..o. .o.. ....",
+                "H xgxg xgxg xgxg xgxg",
             ],
         );
     s.bass("Sub", "Deep Sine")
         .mix(-1.8, 0.0, 0.0, 0.0)
         .pat("A", &["F1:5 . . F1:3 . Ab1:2 . C2:2 | Bb1:5 . . Bb1:2 . Ab1:3~ . G1:2"])
-        .pat("B", &["F1:3 . . F1' . F2' . . F1:3 . Eb1:2 | F1:3 . . Ab1:2 . Bb1:3~ . C2:2 Bb1'_12 ."]);
+        .pat("B", &["F1:6 . . F1:2 . . C2:2 . . | F1:6 . . Ab1:2 . . Eb1:3~ ."]);
     s.sampler("Stab", "Rain Stab")
         .mix(-9.4, 0.2, 0.25, 0.45)
         .pat("A", &["F4 . . F4' . . . . . . . . . . . . | . . . . . . C4 . . . . . . . . ."])
-        .pat("B", &[". . . . . . F4' . . F4' . . . . . . | . . G4' . . . . . F4' . . C4' . . . ."]);
+        .pat("B", &[". . . . . . F4' . . F4' . . . . . . | .:16"]);
     s.poly("Pad", "Tape Haze").mix(-9.2, 0.0, 0.35, 0.0).pat("A", &["f:32 | b:16 e:8 c:8"]).pat("B", &["f:16 | b:16"]);
     s.poly("Bird", "Lonely Whistle")
         .mix(-3.3, -0.3, 0.35, 0.5)
         .pat("A", &[". . . . C5:2 Eb5~ . . . . D5'^3 . . . . | .:16 | . . . . G5:3 F5:2~ C5:3~ . . . . | .:16"]);
     s.scene("Ferns", "DA--A-");
-    s.scene("Chase", "ABAA--");
-    s.scene("Splinter", "BBBB--");
+    s.scene("Chase", "AAAA--");
+    s.scene("Splinter", "BBB---");
     s.scene("Rain break", "D--AAA");
     s.scene("Canopy", "CCABB-");
     s.song(&[
@@ -331,9 +321,9 @@ pub fn uk_garage(g: Genre) -> Score {
         .pat(
             "C",
             &[
-                "K x..x .... ..x. ...x | x... ..x. .x.. ....",
+                "K x..x .... ..x. .... | x..x .... ..x. ....",
                 "C .... x... .... x... | .... x... .... x.g.",
-                "S .... ...g .g.. ..g. | .... ...g .... .x.2",
+                "S .... ...g .... ..g. | .... ...g .... ..g2",
                 "H .gxg .gx2 .gxg .gxg",
                 "B ...o .... ..o. .... | .... .o.. .... o...",
             ],
@@ -373,9 +363,9 @@ pub fn uk_garage(g: Genre) -> Score {
     s.poly("Pad", "Night Drive").mix(-11.5, 0.0, 0.3, 0.0).pat("A", &["c:16 | a:16 | f:16 | g:16"]);
     s.scene("Shutters", "A-A-A");
     s.scene("Two-step", "BAA--");
-    s.scene("Skipping", "CBBA-");
+    s.scene("Skipping", "CBB--");
     s.scene("Kettle", "D-BAA");
-    s.scene("Sunrise", "EABAA");
+    s.scene("Sunrise", "EA-AA");
     s.song(&[
         (Intro, "Shutters", 8),
         (Main, "Two-step", 12),
@@ -387,8 +377,8 @@ pub fn uk_garage(g: Genre) -> Score {
     s
 }
 
-/// A sampled break and a drum machine trade places; many kicks land just off
-/// the grid.
+/// A sampled break and a drum machine share one groove: where both play, their
+/// kicks and snares fall together.
 pub fn breakbeat(g: Genre) -> Score {
     let mut s = new(g, "Brick Dust Radio", "E", Scale::Minor, 535);
     s.chords("e=G3,B3,D4,E4 a=G3,A3,C4,E4 c=G3,B3,C4,E4 d=F#3,A3,D4,E4");
@@ -398,15 +388,15 @@ pub fn breakbeat(g: Genre) -> Score {
     s.sampler("Break", "Kiln Chops")
         .mix(-4.0, 0.0, 0.05, 0.0)
         .pat("A", &["0:4 4:4 8:2 10:2 12:4 | 16:4 20:2 22:2 8:2 27:2 28:4"])
-        .pat("B", &["0:3 3 4:4 10:2 3 7 12:4 | 0 3 25:2 4:3 24 10:2 27:2 12*2:2 30 31"])
-        .pat("C", &["4:2 7:2 4r:2 7:2 12:4 28:4 | 4:2 7:2 12r:4 28*4:4 30 31 30 31"]);
+        .pat("B", &["0:4 4:4 0:2 10:2 12:4 | 0:4 4:2 22:2 8:2 10:2 28*4:4"])
+        .pat("C", &[".:4 4:4 .:4 12:4 | .:4 4:4 .:2 10:2 28*4:4"]);
     s.drums("Kit", "Dust Room")
         .mix(-7.1, 0.0, 0.05, 0.0)
         .pat("A", &["H x.x. x.x. x.x. x.x.", "S .... x... .... x..."])
         .pat(
             "B",
             &[
-                "K x..>x .... ..>x. .... | ..>x. .... x..>x ....",
+                "K x..x .... x.x. .... | x... ..x. x... ....",
                 "S .... X... .... X... | .... X..g .... X...",
                 "H x.x. x.x. x.x. x.xx",
                 "O .... .... .... ..x. | .... .... .... ....",
@@ -415,9 +405,7 @@ pub fn breakbeat(g: Genre) -> Score {
         .pat(
             "C",
             &[
-                "K x... ...>x ..x. .>x.. | x..>x .... .>x.. ....",
-                "S .... X... .g.. X..g | .g.. X... .... X.xx",
-                "B x.x. .x.x .x.x x.x.",
+                "S .... X... .... X... | .... X... .... X..g",
                 "H xxxx xxxx xxxx xxxx",
                 "Y x... .... .... .... | .... .... .... ....",
             ],
@@ -440,7 +428,7 @@ pub fn breakbeat(g: Genre) -> Score {
     s.poly("Pad", "Night Drive").mix(-10.3, 0.0, 0.3, 0.0).pat("A", &["e:16 | a:16 | c:16 | d:16"]);
     s.scene("Tuning in", "A--A-A");
     s.scene("On air", "ABAA--");
-    s.scene("Rubble", "BCBBA-");
+    s.scene("Rubble", "BCBA--");
     s.scene("Static", "CA--AA");
     s.scene("Rooftop", "ABBB-A");
     s.song(&[

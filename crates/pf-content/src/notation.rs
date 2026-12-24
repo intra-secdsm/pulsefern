@@ -1,6 +1,6 @@
 //! The text notation and the builder that turns it into a [`Project`].
 //! Mistakes never panic; they are collected in [`Score::errors`].
-use crate::{Preset, add_sample, presets};
+use crate::{BreakRhythm, Preset, add_sample, break_rhythm, presets};
 use pf_model::*;
 use std::collections::BTreeMap;
 
@@ -223,6 +223,44 @@ fn voice_line(text: &str, step: u32, key: Key, chords: &Chords) -> Result<Line, 
     parse(text)
 }
 
+/// A slice plays its part of the break at an even pace, but a swung song delays
+/// every second sixteenth. Give each hit on such a step a slice of its own, and
+/// end the one before early enough that the hit is not heard twice.
+fn swing_slices(notes: Vec<Note>, b: &BreakRhythm, swing: Swing) -> Vec<Note> {
+    // The tick whose swung time is where an even sixteenth would have ended.
+    let early = STEP * 500 / swing.permille as u32;
+    let mut out = vec![];
+    for n in notes {
+        let first = n.lock(inst(sampler::OFFSET)).map(|o| (o * SLICES).round() as u32);
+        let plain = n.ratchet <= 1 && n.lock(inst(sampler::REVERSE)).is_none();
+        let (Some(first), true) = (first, plain) else {
+            out.push(n);
+            continue;
+        };
+        let steps = n.len.div_ceil(STEP);
+        let odd = |k: u32| !((n.start / STEP) + k).is_multiple_of(2);
+        let hit = |k: u32| (0..4).any(|r| b.at(r, (first + k) as usize) > 0);
+        let alone = |k: u32| k < steps && odd(k) && (k == 0 || hit(k));
+        let mut from = 0;
+        for k in 1..=steps {
+            // Cut before a swung hit, and again after it.
+            if k < steps && !alone(k) && !alone(k - 1) {
+                continue;
+            }
+            let mut piece = n.clone();
+            piece.start = n.start + from * STEP;
+            piece.len = n.len.min(k * STEP) - from * STEP;
+            if odd(k) && hit(k) {
+                piece.len = piece.len.min((k - from) * STEP - (STEP - early));
+            }
+            piece.set_lock(inst(sampler::OFFSET), Some((first + from) as f32 / SLICES));
+            out.push(piece);
+            from = k;
+        }
+    }
+    out
+}
+
 /// A project under construction.
 pub struct Score {
     pub p: Project,
@@ -304,8 +342,16 @@ impl Score {
     pub fn poly(&mut self, name: &str, preset: &str) -> Part<'_> {
         self.track(name, InstrumentKind::Poly, preset)
     }
+    /// A break is tuned so that it runs at the tempo of the song.
     pub fn sampler(&mut self, name: &str, preset: &str) -> Part<'_> {
-        self.track(name, InstrumentKind::Sampler, preset)
+        let bpm = self.p.tempo.bpm();
+        let mut part = self.track(name, InstrumentKind::Sampler, preset);
+        let sample = part.t().and_then(|t| t.instrument.sample);
+        let asset = part.s.p.assets.iter().find(|a| Some(a.id) == sample);
+        match asset.and_then(|a| break_rhythm(&a.name)) {
+            Some(b) if b.bpm != bpm => part.set(inst(sampler::TUNE), (12.0 * (bpm / b.bpm).log2()) as f32),
+            _ => part,
+        }
     }
 
     /// One character per track: a pattern name, or `-` for silence.
@@ -423,6 +469,8 @@ impl Part<'_> {
         if let Some(t) = self.t() {
             t.patterns.push(Pattern::new(id, name, 0));
         }
+        let rhythm = self.t().and_then(|t| t.instrument.sample);
+        let rhythm = self.s.p.assets.iter().find(|a| Some(a.id) == rhythm).and_then(|a| break_rhythm(&a.name));
         let mut parsed = vec![];
         for l in lines {
             let r = if drum { drum_line(l, step) } else { voice_line(l, step, self.s.p.key, &self.s.chords) };
@@ -442,6 +490,10 @@ impl Part<'_> {
                 self.s.marked += l.marked;
                 notes.extend(l.notes.iter().map(|n| Note { start: n.start + k * l.len, ..n.clone() }));
             }
+        }
+        let swing = self.s.p.swing;
+        if let Some(b) = rhythm.filter(|_| swing.permille > 500 && step == STEP) {
+            notes = swing_slices(notes, &b, swing);
         }
         for n in &mut notes {
             n.id = NoteId(self.s.p.fresh());

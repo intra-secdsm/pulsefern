@@ -58,7 +58,7 @@ fn about(g: Genre) -> &'static str {
         Genre::Dubstep => "Half-time: the snare falls once per bar. The wobble speed is locked note by note.",
         Genre::UkGarage => "Two-step kicks, heavy swing, organ stabs and a bass that slides into the off-beats.",
         Genre::Breakbeat => {
-            "A chopped break trades with a drum machine, some of whose kicks land just behind the grid."
+            "A chopped break and a drum machine play one groove together. Swap the slices to make it stumble."
         }
         Genre::Synthwave => "Octave bass, long gated snares, brass chords and a detuned lead in B minor.",
         Genre::Industrial => "A relentless sixteenth-note bass grinds against the flat second; the anvil is a sample.",
@@ -84,7 +84,5 @@ pub fn new(g: Genre, title: &str, key: &str, scale: Scale, swing: u16) -> Score 
 mod prelude {
     pub use super::new;
     pub use crate::notation::{Score, inst, lane, lanes::*, spread, strip};
-    pub use pf_model::{
-        ArpMode, EffectKind::*, Genre, STEP, Scale, SectionKind::*, drum, sampler, strip::VOLUME, synth,
-    };
+    pub use pf_model::{ArpMode, EffectKind::*, Genre, STEP, Scale, SectionKind::*, drum, strip::VOLUME, synth};
 }
