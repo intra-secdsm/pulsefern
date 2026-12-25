@@ -2983,7 +2983,7 @@ dependencies = [
 
 [[package]]
 name = "pf-audio-io"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "cpal",
  "pf-engine",
@@ -2993,7 +2993,7 @@ dependencies = [
 
 [[package]]
 name = "pf-content"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "pf-dsp",
  "pf-engine",
@@ -3003,14 +3003,14 @@ dependencies = [
 
 [[package]]
 name = "pf-dsp"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "pf-model",
 ]
 
 [[package]]
 name = "pf-engine"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "pf-dsp",
  "pf-instruments",
@@ -3022,7 +3022,7 @@ dependencies = [
 
 [[package]]
 name = "pf-export"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "pf-engine",
  "pf-model",
@@ -3031,14 +3031,14 @@ dependencies = [
 
 [[package]]
 name = "pf-gen"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "pf-model",
 ]
 
 [[package]]
 name = "pf-instruments"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "pf-dsp",
  "pf-model",
@@ -3046,7 +3046,7 @@ dependencies = [
 
 [[package]]
 name = "pf-midi-io"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "midir",
  "pf-engine",
@@ -3057,14 +3057,14 @@ dependencies = [
 
 [[package]]
 name = "pf-model"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "pf-project"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "directories",
  "hound",
@@ -3081,18 +3081,18 @@ dependencies = [
 
 [[package]]
 name = "pf-rtcheck"
-version = "0.3.0"
+version = "0.3.1"
 
 [[package]]
 name = "pf-sequencer"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "pf-model",
 ]
 
 [[package]]
 name = "pf-ui"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "eframe",
  "egui",
@@ -3370,7 +3370,7 @@ checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 
 [[package]]
 name = "pulsefern"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "pf-rtcheck",
  "pf-ui",
@@ -3524,7 +3524,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "render_cli"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "pf-engine",
  "pf-export",

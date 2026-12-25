@@ -192,6 +192,10 @@ fn token(tok: &str, step: u32, at: u32, key: Key, chords: &Chords) -> Result<(Ve
             _ => return Err(format!("unknown modifier `{c}` in `{tok}`")),
         }
     }
+    if short && n.ratchet > 1 {
+        // The roll would end halfway through its step.
+        return Err(format!("short roll `{tok}`"));
+    }
     let ticks = (len * step as f32).round() as u32;
     n.len = if short { ticks / 2 } else { ticks }.max(1);
     if let Some(k) = slice {
@@ -641,7 +645,7 @@ mod tests {
         let l = voice_line("Eb4*3?60^12>9 C4_5<9", STEP, KEY, &c).unwrap();
         assert_eq!((l.notes[0].ratchet, l.notes[0].prob, l.notes[0].slide, l.notes[0].micro), (3, 60, 12, 9));
         assert_eq!((l.notes[1].slide, l.notes[1].micro), (-5, -9));
-        for bad in ["E4", "Eb4n", "Eb", "b", "C4z", "C", "40", "C4:x", "C4 | C4 C4"] {
+        for bad in ["E4", "Eb4n", "Eb", "b", "C4z", "C", "40", "C4:x", "C4'*2", "C4 | C4 C4"] {
             assert!(voice_line(bad, STEP, KEY, &c).is_err(), "{bad}");
         }
     }

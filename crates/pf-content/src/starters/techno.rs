@@ -207,8 +207,8 @@ pub fn minimal(g: Genre) -> Score {
             "C",
             &[
                 "K x... x... x... x... | x... x... x.x. x...",
-                "S .... .... .... .... | .... .... .... .2.x",
-                "C .... x... .... x..%",
+                "S .... .... .... .... | .... .... .... ...x",
+                "C .... x... .... x...",
                 "H ..x. .gx. ..x. .gx.",
                 "A gogo gogo gogo gogo",
                 "O .... .... ..x. ....",
@@ -220,7 +220,8 @@ pub fn minimal(g: Genre) -> Score {
         .grid("A", STEP, &["R ..x..o."])
         .grid("B", STEP, &["R ..x..o. ..x..?. ", "Z .......  ...x..?", "B ....... x......"])
         .lock(lane(R, drum::PAN), -0.7, 0.7, "..0..9. ..3..6.")
-        .grid("C", STEP / 2, &["T o....g....x....", "Z ..........?..2."]);
+        // Six beats long: it turns against the bar but stays on the off-beats.
+        .grid("C", STEP, &["T ..o. .... ..x. .... ..g. ....", "Z .... ...? .... ...x .... ...."]);
     s.bass("Bass", "Pin Drop")
         .mix(-5.5, 0.0, 0.0, 0.0)
         .pat("A", &["G1 . . . . . G1' . . . Bb1 . . . . . | G1 . . . . . G1' . . F1 . . . . D2'?70 ."])
@@ -228,7 +229,7 @@ pub fn minimal(g: Genre) -> Score {
     s.poly("Blip", "Pin Pluck")
         .mix(-7.9, -0.3, 0.1, 0.35)
         .grid("A", STEP, &["D4' . . G4'?70 . . F4' . . D4'?50 . ."])
-        .grid("B", STEP, &["D4' . G4' . . E4'?60 . D5' . . F4'*2 . . . Bb3' . . . ."])
+        .grid("B", STEP, &["D4' . G4' . . E4'?60 . D5' . . F4*2 . . . Bb3' . . . ."])
         .lock(inst(synth::CUTOFF), 700.0, 3500.0, "2.6..4.9..3...1....");
     s.poly("Echo chord", "Dub Chord")
         .mix(-6.7, 0.15, 0.2, 0.6)

@@ -6,7 +6,7 @@ pub fn electro(g: Genre) -> Score {
     s.chords("e=E3,G3,B3,D4 f=F3,A3,C4,E4 d=D3,F3,A3,C4 g=D3,G3,B3,D4");
     s.master(1.5);
     s.ret(0, &[("size", 0.4), ("decay", 1.2)]);
-    s.ret(1, &[("div", 4.0), ("feedback", 0.45)]);
+    s.ret(1, &[("div", 7.0), ("feedback", 0.45)]);
     s.drums("Drums", "Robot Shop")
         .mix(-2.0, 0.0, 0.06, 0.0)
         .eq(0.0, 0.0, 3.0)

@@ -30,8 +30,8 @@ written in Rust, needs no internet connection and collects no data.
 
 ![The Perform tab](docs/images/perform.png)
 
-MIDI devices are built but have been tested only with virtual ports, not yet with physical
-ones. Plugins are planned but not built.
+MIDI was tested with virtual ports, and one user reported a controller that works properly.
+Reports on other devices are welcome. Plugins are planned but not built.
 See the [checklist](docs/checklist.md).
 
 ## Start

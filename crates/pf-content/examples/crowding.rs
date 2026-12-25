@@ -9,7 +9,8 @@ use common::*;
 use pf_model::{Project, STEP, Scene};
 use std::collections::BTreeSet;
 
-/// One row per part and one column per sixteenth, four bars at most.
+/// One row per part and one column per sixteenth, four bars at most. A `/` is
+/// an attack that misses the sixteenths.
 fn grid(p: &Project, s: &Scene) {
     let bar = p.sig.bar_ticks();
     let all = attacks(p, s);
@@ -19,7 +20,7 @@ fn grid(p: &Project, s: &Scene) {
         let mut row = vec!['.'; steps];
         for a in all.iter().filter(|a| a.part == *part) {
             if let Some(c) = row.get_mut((a.tick / STEP) as usize) {
-                *c = 'x';
+                *c = if a.tick % STEP == 0 && *c != '/' { 'x' } else { '/' };
             }
         }
         let bars = row.chunks((bar / STEP) as usize);

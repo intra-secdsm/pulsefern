@@ -48,7 +48,7 @@ instrument and adds that sample to a project.
 | Synthwave | Coastline Turbo | 110 | B minor | Octave bass, gated snare, brass and a detuned lead. |
 | Industrial / EBM | Rivet Season | 135 | C Phrygian | A relentless sixteenth-note bass against the flat second, with struck metal. |
 | Minimal techno | Paperclip Logic | 125 | G Dorian | Loops of 7, 12, 14 and 19 steps against a straight kick. |
-| IDM | Paper Machines | 120 | E♭ Lydian | Fourteen-step drums, triplet ticks, ratchets and chance over calm chords. |
+| IDM | Paper Machines | 120 | E♭ Lydian | Fourteen-step hats over a steady kick and snare, triplet ticks, ratchets and chance over calm chords. |
 | Ambient | Tidewater Archive | 70 | D♭ major | Long pads under bells and wood that loop every 28, 27 and 19 steps. |
 | Downtempo | Balcony Weather | 100 | G major | Chords walk down with the bass; the snare sits a little late. |
 | Trip-hop | Ashtray Constellations | 90 | C minor | A dusty break, upright-style bass and a G7♭9 pulling home. |

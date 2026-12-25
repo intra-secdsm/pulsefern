@@ -73,6 +73,7 @@ pub fn synthwave(g: Genre) -> Score {
 }
 
 /// Loops of 7, 14, 20 and 12 triplet steps slide over a slow Lydian progression.
+/// Kick and snare keep to the bar, so there is always a beat to hold on to.
 pub fn idm(g: Genre) -> Score {
     let mut s = new(g, "Paper Machines", "Eb", Scale::Lydian, 500);
     s.chords("e=G3,Bb3,D4,F4 f=A3,C4,F4,G4 c=G3,Bb3,D4,Eb4 g=F3,Bb3,D4,G4");
@@ -80,6 +81,8 @@ pub fn idm(g: Genre) -> Score {
     s.ret(0, &[("size", 0.6), ("decay", 2.4)]);
     s.ret(1, &[("div", 4.0), ("feedback", 0.55)]);
     let triplet = STEP * 2 / 3;
+    // Four bars of a loop that is out of step with them.
+    let turning = |lane: char, steps: &str| format!("{lane} {}", steps.chars().cycle().take(64).collect::<String>());
     s.drums("Drums", "Shortwave")
         .mix(-2.0, 0.0, 0.08, 0.05)
         .pat("A", &["K x... .... ..x. .... | ...x .... .... ..?.", "R .... x... ...? .... | .... .x.. .... x..."])
@@ -101,9 +104,15 @@ pub fn idm(g: Genre) -> Score {
         .grid(
             "C",
             STEP,
-            &["K x..x...x..x...", "S ....x.....x..g", "H xx2.x3.x.xx.4.", "T ............?.", "B ..?......x...."],
+            &[
+                "K x..x .... ..x. .... | x... .x.. ...x ....",
+                "S .... x... .... x... | .... x... .... x..g",
+                &turning('H', "xx2.x3.x.xx.4."),
+                &turning('T', "............?."),
+                &turning('B', "..?......x...."),
+            ],
         )
-        .lock(lane(K, drum::TUNE), -4.0, 12.0, "2..5...1..8...")
+        .lock(lane(K, drum::TUNE), -4.0, 12.0, "2..5 .... ..1. .... | 2... .8.. ...1 ....")
         .grid("D", STEP, &["R ..x..?.", "A g.gg.g."]);
     s.drums("Flicker", "Pinpoint")
         .mix(-1.2, 0.0, 0.15, 0.3)
@@ -112,12 +121,12 @@ pub fn idm(g: Genre) -> Score {
     s.bass("Bass", "Felt Bass")
         .mix(-0.9, 0.0, 0.0, 0.0)
         .pat("A", &["Eb2:5 . . . Bb1:2 . . . Eb2' . . | F2:4 . . . . . C2:2 . A1:2 . . | C2:5 . . . G1:2 . . . C2' . . | G1:4 . . . . . D2:3 . . . ."])
-        .pat("B", &["Eb1:3 . Eb2'*3 . . . G1' . Bb1:2 . . . . | F1:3 . . F2' . . A1' . . C2:2 . . ."]);
+        .pat("B", &["Eb1:3 . Eb2*3 . . . G1' . Bb1:2 . . . . | F1:3 . . F2' . . A1' . . C2:2 . . ."]);
     s.poly("Bells", "Toy Bell")
         .mix(-0.7, 0.2, 0.3, 0.35)
         .grid("A", STEP, &["Bb4 . . D5 . F5?70 . . G4 . . A4 . . C5?60 . . . . ."])
         .human(14, 10)
-        .grid("B", triplet, &["G5'?80 . D5' . . Bb4' F5'*2 . . A4' . C5'?50"]);
+        .grid("B", triplet, &["G5'?80 . D5' . . Bb4' F5*2 . . A4' . C5'?50"]);
     s.poly("Choir", "Glass Choir").mix(-6.8, 0.0, 0.3, 0.0).pat("A", &["e:16 | f:16 | c:16 | g:16"]);
     s.poly("Rain", "Metal Rain").mix(-8.9, -0.2, 0.35, 0.2).pat("A", &["G4:20 .:12 | D5:12 .:20"]);
     s.scene("Unfold", "AA-AA-");

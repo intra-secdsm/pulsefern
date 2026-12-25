@@ -301,12 +301,46 @@ fn scenes_leave_room() {
             let beat = s.slots.iter().filter_map(|(t, x)| p.track(*t)?.pattern(*x).map(|x| (t, x)));
             let beat = beat.filter(|(t, _)| p.track(**t).is_some_and(|t| t.instrument.is_drum()));
             let kicks = beat.flat_map(|(_, x)| &x.notes).filter(|n| n.pitch == 0).count();
-            // The scene in seven keeps its snare where the loop puts it.
-            if kicks > 0 && c.backbeat < 0.75 && s.name != "Tessellate" {
+            if kicks > 0 && c.backbeat < 0.75 {
                 bad.push(format!("{} keeps a backbeat in {:.0} % of its bars", s.name, c.backbeat * 100.0));
             }
         }
         bad
+    });
+}
+
+/// Odd loop lengths may move a part against the bar, but never halfway between
+/// two sixteenths, where every hit sounds late. Triplets and rolls are fine.
+#[test]
+fn loops_stay_on_the_grid() {
+    each_starter(|_, p| {
+        let mut bad = vec![];
+        for s in &p.scenes {
+            let end = p.scene_bars(s.id) * p.sig.bar_ticks();
+            for (t, x) in patterns(p, s) {
+                let passes = (0..end.div_ceil(x.len_ticks())).map(|k| k * x.len_ticks());
+                let hits = passes.flat_map(|at| x.notes.iter().map(move |n| at + n.start));
+                let between = hits.filter(|at| *at < end && at % STEP == STEP / 2).count();
+                if between > 0 {
+                    bad.push(format!("{}: {between} hits of {} fall between the sixteenths", s.name, t.name));
+                }
+            }
+        }
+        bad
+    });
+}
+
+/// Repeats of an echo keep to the sixteenths too. Only the IDM song, with its
+/// triplets, may put them in between.
+#[test]
+fn echoes_stay_on_the_grid() {
+    each_starter(|name, p| {
+        let returns = p.returns.iter().flat_map(|b| &b.effects);
+        let delays = returns.chain(p.tracks.iter().flat_map(|t| &t.effects)).filter(|e| e.kind == EffectKind::Delay);
+        let div = EffectKind::Delay.specs().iter().position(|s| s.key == "div").unwrap();
+        let names = delays.map(|e| params::DIVISIONS[e.params[div] as usize]);
+        let off = names.filter(|d| d.1 % STEP != 0 && name != "IDM");
+        off.map(|d| format!("an echo of {} falls between the sixteenths", d.0)).collect()
     });
 }
 

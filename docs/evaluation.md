@@ -1,8 +1,11 @@
 # Evaluation report, milestone M7
 
-Measured on 24 December 2026 with version 0.3.0.
+Measured on 24 December 2026 with version 0.3.0. Version 0.3.1 changes only
+three songs, see [Version 0.3.1](#version-031). Its tests, acceptance checks and song
+comparison were run again; the speed and live audio measurements were not.
 
-**No physical MIDI device has been connected yet.** M7 was tested with virtual ports on Linux.
+**No physical MIDI device was connected for these tests.** M7 was tested with virtual ports on
+Linux. Since then one user has reported a MIDI controller that works properly, without details.
 
 One person listened to the songs of M4 and found some too busy and off the beat. Those were
 revised, and the same person found jungle, drum and bass, and breakbeat much better
@@ -40,7 +43,7 @@ output. The computer was in normal use during all measurements.
 | T13 Device recovery | Partly | `live_recovery` on a real output: changed settings, a missing device and a simulated loss. No cable was unplugged. Repeated for M7. This system allows only 48 kHz, so another rate was refused and reported. |
 | T14 Real-time stress | Passed | See below |
 | T15 Interface | Partly | Scripted tests with simulated mouse and keyboard, four window sizes and screenshots. One person used the program on Linux and Windows, without a set list of tasks. |
-| T16 Extensions | M5 and M6 passed, M7 partly | See [M7](#new-in-m7), [M6](#new-in-m6) and [M5](#new-in-m5). Physical MIDI devices: **not attempted**, none was available. M8 is not built. |
+| T16 Extensions | M5 and M6 passed, M7 partly | See [M7](#new-in-m7), [M6](#new-in-m6) and [M5](#new-in-m5). Physical MIDI devices: **not attempted** here, none was available; one good user report. M8 is not built. |
 
 ## New in M7
 
@@ -74,7 +77,7 @@ Without devices, in the tests of `pf-engine`, `pf-midi-io` and `pf-ui`:
 | Devices | Come and go, are used by others, have the same name, or return between two looks |
 | Controls and recording | Learning, endless knobs, pick-up, pads, pedal, recording with swing, count-in and step entry; settings survive a restart |
 | Audio callback | No heap use with MIDI in and out |
-| Old projects | Versions 1 to 3 open unchanged. The demo and all 20 starters render to the same samples as in version 0.2.0. |
+| Old projects | Versions 1 to 3 open unchanged. The demo and all 20 starters render to the same samples in version 0.3.0 as in 0.2.0. |
 
 A separate review of the finished code found 12 errors, among them a burst of clock pulses that
 upset playback until the next start, and a possible endless note loop on macOS. All were fixed
@@ -162,11 +165,28 @@ and dense grains, far more than a normal song. M7 changed the speeds by less tha
 An earlier headless run of three times 10 minutes with the full load missed 1 deadline in 675,000
 callbacks (3.2 ms). The cause was not found; other programs were busy at the time.
 
+## Version 0.3.1
+
+A listener found the scenes Interlock and Restack of the minimal techno song broken. A
+percussion loop of seven and a half sixteenths put every second pass between the beats. All
+scenes of the 21 songs were then checked, as notes and as sound. Changed:
+
+- Minimal techno: the percussion loop of Interlock and Restack keeps to the sixteenths, and
+  Interlock has a simpler fill.
+- IDM: in Tessellate, kick and snare repeat with the bar. Only hats and percussion still turn
+  against it.
+- Electro: the echo repeats after three sixteenths instead of one and a half.
+- Three rolls, in minimal techno and IDM, fill their step instead of half of it.
+
+The other 18 songs render to the same samples as before. New tests reject loops and echoes
+that fall between the sixteenths; the IDM song may have such echoes. The notation rejects
+squeezed rolls. The changed scenes have not been judged by a listener yet.
+
 ## Platforms
 
 | Platform | Built | Tests | Window opened | Live audio |
 |---|---|---|---|---|
-| Linux x86_64 | Yes | 299 passed | Yes | Yes |
+| Linux x86_64 | Yes | 301 passed | Yes | Yes |
 | Windows x86_64 | By [CI](https://github.com/intra-secdsm/pulsefern/actions/workflows/ci.yml) | By CI | Yes, version 0.2.0 | Reported to work, 0.2.0 |
 | macOS arm64 | By [CI](https://github.com/intra-secdsm/pulsefern/actions/workflows/ci.yml) | By CI | Not tested | Not tested |
 | macOS x86_64 | By [CI](https://github.com/intra-secdsm/pulsefern/actions/workflows/ci.yml) | By CI | Not tested | Not tested |
@@ -213,5 +233,5 @@ The bands are those of the specification: 0, 25, 50, 75 and 100 %.
 | Engineering | 5 / 5 | 100 % | |
 | **Total** | **80 / 100** | | |
 
-Next: physical MIDI devices, the macOS package, and listening to M5 and M6. M8 (plugins) has
+Next: more reports on physical MIDI devices, the macOS package, and listening to M5 and M6. M8 (plugins) has
 not been attempted.
